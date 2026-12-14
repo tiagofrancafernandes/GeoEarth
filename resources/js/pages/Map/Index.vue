@@ -985,6 +985,15 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
             </div>
 
             <div class="flex-1 space-y-1 overflow-y-auto p-2">
+                <div class="w-full flex flex-col items-end justify-center">
+                    <Link
+                        class="inline-flex items-center rounded-lg bg-emerald-600 px-1.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                        href="/layer-config"
+                        :title="t('layers.uploadSection')"
+                    >
+                        <iconify-icon icon="fa7-solid:plus" class="text-[11px]"></iconify-icon>
+                    </Link>
+                </div>
                 <div
                     v-if="folderTree.length === 0 && rootLayers.length === 0"
                     class="flex flex-col items-center justify-center px-4 py-10 text-center"
