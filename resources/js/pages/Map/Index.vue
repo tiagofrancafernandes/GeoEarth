@@ -107,11 +107,96 @@ const {
     isSearching,
     searchError,
     onQueryInput,
+    executeSearch,
     clearSearch,
 } = useMapboxSearch(
     () => mapboxToken.value,
     () => (locale.value === 'pt-BR' ? 'pt' : 'en')
 );
+
+function parseCoordinatePair(latRaw, lngRaw) {
+    if (latRaw === null || lngRaw === null || latRaw === '' || lngRaw === '') {
+        return null;
+    }
+    const lat = Number(latRaw);
+    const lng = Number(lngRaw);
+    if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng) ||
+        lat < -90 ||
+        lat > 90 ||
+        lng < -180 ||
+        lng > 180
+    ) {
+        return null;
+    }
+    return { lat, lng };
+}
+
+function parseUrlState() {
+    const params = new URLSearchParams(window.location.search);
+
+    // Separated lat & long take precedence
+    let coords = parseCoordinatePair(
+        params.get('lat'),
+        params.get('long') ?? params.get('lng')
+    );
+
+    // Fallback to combined lat-long=-33.01844, 26.78744
+    if (!coords && params.has('lat-long')) {
+        const parts = (params.get('lat-long') || '').split(',').map((s) => s.trim());
+        if (parts.length === 2) {
+            coords = parseCoordinatePair(parts[0], parts[1]);
+        }
+    }
+
+    const zoomRaw = params.get('zoom');
+    const parsedZoom = zoomRaw !== null && zoomRaw !== '' ? Number(zoomRaw) : null;
+    const zoom =
+        parsedZoom !== null && Number.isFinite(parsedZoom) && parsedZoom >= 0 && parsedZoom <= 22
+            ? parsedZoom
+            : coords
+              ? 12
+              : 2.5;
+
+    return {
+        coords,
+        zoom,
+        q: (params.get('q') || '').trim(),
+        focus: Number(params.get('focus')) || null,
+    };
+}
+
+let urlSyncTimer = null;
+
+function syncUrlState() {
+    if (urlSyncTimer) clearTimeout(urlSyncTimer);
+    urlSyncTimer = setTimeout(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('lat-long');
+        url.searchParams.delete('lng');
+
+        if (map) {
+            const center = map.getCenter();
+            url.searchParams.set('lat', center.lat.toFixed(5));
+            url.searchParams.set('long', center.lng.toFixed(5));
+            url.searchParams.set('zoom', map.getZoom().toFixed(2));
+        }
+
+        const qTrimmed = searchQuery.value.trim();
+        if (qTrimmed) {
+            url.searchParams.set('q', qTrimmed);
+        } else {
+            url.searchParams.delete('q');
+        }
+
+        window.history.replaceState(window.history.state, '', url.toString());
+    }, 200);
+}
+
+watch(searchQuery, () => {
+    syncUrlState();
+});
 
 function selectSearchResult(item) {
     if (!map || !item.coordinates) return;
@@ -475,13 +560,29 @@ function resetGlobeView() {
 onMounted(() => {
     if (!mapboxToken.value || !mapContainer.value) return;
 
+    const initialState = parseUrlState();
+    if (initialState.q) {
+        searchQuery.value = initialState.q;
+    }
+
+    const initialCenter = initialState.coords
+        ? [initialState.coords.lng, initialState.coords.lat]
+        : [-47.9292, -15.7801];
+
+    cursorCoords.value = {
+        lng: initialCenter[0],
+        lat: initialCenter[1],
+        zoom: initialState.zoom,
+        pitch: 0,
+    };
+
     mapboxgl.accessToken = mapboxToken.value;
     map = new mapboxgl.Map({
         container: mapContainer.value,
         style: activeStyle.value,
         projection: 'globe',
-        center: [-47.9292, -15.7801],
-        zoom: 2.5,
+        center: initialCenter,
+        zoom: initialState.zoom,
         pitch: 0,
         bearing: 0,
     });
@@ -503,18 +604,34 @@ onMounted(() => {
         cursorCoords.value.pitch = map.getPitch();
     });
 
+    map.on('moveend', () => {
+        syncUrlState();
+    });
+
     map.on('style.load', async () => {
         isMapReady.value = true;
         applyAtmosphereAndTerrain();
         await syncAllLayers();
 
+        // Normalize URL on initial load if lat-long or coords were present
+        if (initialState.coords || initialState.q) {
+            syncUrlState();
+        }
+
         // Check if ?focus=<id> was passed
-        const params = new URLSearchParams(window.location.search);
-        const focusId = Number(params.get('focus'));
-        if (focusId) {
-            const target = props.layers.find((l) => l.id === focusId);
+        if (initialState.focus) {
+            const target = props.layers.find((l) => l.id === initialState.focus);
             if (target) {
                 await zoomToLayer(target);
+                return;
+            }
+        }
+
+        // If ?q= was passed without explicit coordinates, search and fly to top result
+        if (initialState.q && !initialState.coords) {
+            await executeSearch(initialState.q);
+            if (searchResults.value.length > 0) {
+                selectSearchResult(searchResults.value[0]);
             }
         }
     });
