@@ -8,9 +8,11 @@ import { useI18n } from '../../composables/useI18n';
 import { useDragDropTree } from '../../composables/useDragDropTree';
 import { useLayerTree } from '../../composables/useLayerTree';
 import { useMapboxSearch } from '../../composables/useMapboxSearch';
+import { useToast } from '../../composables/useToast';
 import { fetchAndParseLayer } from '../../utils/kmlParser';
 
 const { locale, t } = useI18n();
+const toast = useToast();
 
 const props = defineProps({
     folders: {
@@ -441,6 +443,22 @@ function switchStyle(styleId) {
 function toggleTerrain() {
     isTerrainEnabled.value = !isTerrainEnabled.value;
     applyAtmosphereAndTerrain();
+}
+
+const coordsCopied = ref(false);
+
+async function copyCoordinates() {
+    const coordsText = `${cursorCoords.value.lat.toFixed(5)}, ${cursorCoords.value.lng.toFixed(5)}`;
+    try {
+        await navigator.clipboard.writeText(coordsText);
+        coordsCopied.value = true;
+        toast.success(t('map.coords.copiedToast', { coords: coordsText }), 2500);
+        setTimeout(() => {
+            coordsCopied.value = false;
+        }, 1800);
+    } catch {
+        // Ignore clipboard permission errors
+    }
 }
 
 function resetGlobeView() {
@@ -979,11 +997,24 @@ onBeforeUnmount(() => {
 
         <!-- Bottom-Right Coordinates Readout -->
         <div
-            class="pointer-events-none absolute bottom-4 right-14 z-20 hidden rounded-xl border border-zinc-800/80 bg-zinc-900/85 px-3 py-1.5 font-mono text-[11px] text-zinc-300 shadow-xl backdrop-blur-xl sm:flex sm:items-center sm:gap-3"
+            class="group pointer-events-auto absolute bottom-4 right-14 z-20 hidden rounded-xl border border-zinc-800/80 bg-zinc-900/85 px-3 py-1.5 font-mono text-[11px] text-zinc-300 shadow-xl backdrop-blur-xl sm:flex sm:items-center sm:gap-3"
         >
-            <span>Lat: {{ cursorCoords.lat.toFixed(5) }}</span>
-            <span>Lng: {{ cursorCoords.lng.toFixed(5) }}</span>
-            <span>Zoom: {{ cursorCoords.zoom.toFixed(1) }}</span>
+            <span>{{ t('map.coords.lat') }}: {{ cursorCoords.lat.toFixed(5) }}</span>
+            <span>{{ t('map.coords.lng') }}: {{ cursorCoords.lng.toFixed(5) }}</span>
+            <span>{{ t('map.coords.zoom') }}: {{ cursorCoords.zoom.toFixed(1) }}</span>
+
+            <button
+                type="button"
+                class="hidden items-center gap-1 rounded-md border border-zinc-700/80 bg-zinc-800/90 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-zinc-200 transition hover:border-emerald-500/50 hover:text-emerald-300 group-hover:inline-flex"
+                :title="t('map.coords.copyTooltip')"
+                @click="copyCoordinates"
+            >
+                <iconify-icon
+                    :icon="coordsCopied ? 'fa7-solid:check' : 'fa7-solid:copy'"
+                    :class="{ 'text-emerald-400': coordsCopied }"
+                    class="text-[10px]"
+                ></iconify-icon>
+            </button>
         </div>
     </div>
 </template>

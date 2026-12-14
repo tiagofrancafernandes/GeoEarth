@@ -41,6 +41,8 @@ export const messages = {
                 lat: 'Lat',
                 lng: 'Lng',
                 zoom: 'Zoom',
+                copyTooltip: 'Copy latitude & longitude',
+                copiedToast: 'Coordinates copied: {coords}',
             },
         },
         layers: {
@@ -149,6 +151,8 @@ export const messages = {
                 lat: 'Lat',
                 lng: 'Lng',
                 zoom: 'Zoom',
+                copyTooltip: 'Copiar latitude e longitude',
+                copiedToast: 'Coordenadas copiadas: {coords}',
             },
         },
         layers: {
