@@ -13,6 +13,7 @@ class GeoLayerSeeder extends Seeder
     public function run(): void
     {
         $sourcePath = database_path('seeders/static/files/cwb-custom.kml');
+
         if (! File::exists($sourcePath)) {
             $this->command?->warn("Arquivo KML não encontrado em: {$sourcePath}");
 

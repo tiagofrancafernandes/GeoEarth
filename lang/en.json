@@ -8,5 +8,8 @@
     "KML/KMZ file uploaded successfully.": "KML/KMZ file uploaded successfully.",
     ":count KML/KMZ files uploaded successfully.": ":count KML/KMZ files uploaded successfully.",
     "Layer updated successfully.": "Layer updated successfully.",
-    "Layer deleted successfully.": "Layer deleted successfully."
+    "Layer deleted successfully.": "Layer deleted successfully.",
+    "Sign in to access workspace \":workspace\".": "Sign in to access workspace \":workspace\".",
+    "Workspace \":workspace\" was not found.": "Workspace \":workspace\" was not found.",
+    "You do not have permission to access workspace \":name\".": "You do not have permission to access workspace \":name\"."
 }

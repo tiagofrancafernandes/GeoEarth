@@ -35,20 +35,12 @@ export function useDragDropTree(foldersRef, layersRef) {
 
     function commitFolderReorder(items) {
         if (!items.length) return;
-        router.post(
-            '/folders/reorder',
-            { items },
-            { preserveScroll: true, preserveState: true }
-        );
+        router.post('/folders/reorder', { items }, { preserveScroll: true, preserveState: true });
     }
 
     function commitLayerReorder(items) {
         if (!items.length) return;
-        router.post(
-            '/layers/reorder',
-            { items },
-            { preserveScroll: true, preserveState: true }
-        );
+        router.post('/layers/reorder', { items }, { preserveScroll: true, preserveState: true });
     }
 
     function dropIntoFolder(targetFolderId) {

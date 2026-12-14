@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class GeoLayer extends Model
 {
     protected $fillable = [
+        'workspace_id',
+        'user_id',
         'folder_id',
         'name',
         'description',
@@ -29,6 +31,16 @@ class GeoLayer extends Model
             'file_size' => 'integer',
             'sort_order' => 'integer',
         ];
+    }
+
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class, 'workspace_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function folder(): BelongsTo

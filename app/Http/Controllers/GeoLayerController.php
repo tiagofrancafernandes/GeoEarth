@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\GeoFolder;
 use App\Models\GeoLayer;
+use App\Models\Workspace;
+use App\Support\WorkspaceContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,14 +17,19 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GeoLayerController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $workspace = WorkspaceContext::resolve($request);
+        abort_unless($workspace !== null, 403);
+
         return Inertia::render('Layers/Index', [
             'folders' => GeoFolder::query()
+                ->where('workspace_id', $workspace->id)
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(),
             'layers' => GeoLayer::query()
+                ->where('workspace_id', $workspace->id)
                 ->with('folder:id,name,color')
                 ->orderBy('sort_order')
                 ->orderBy('name')
@@ -32,6 +39,8 @@ class GeoLayerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+
         $validated = $request->validate([
             'files' => ['required', 'array', 'min:1'],
             'files.*' => ['required', 'file', 'max:51200'],
@@ -42,6 +51,11 @@ class GeoLayerController extends Controller
             'is_visible' => ['sometimes', 'boolean'],
             'show_on_home' => ['sometimes', 'boolean'],
         ]);
+
+        if (! empty($validated['folder_id'])) {
+            $folder = GeoFolder::findOrFail($validated['folder_id']);
+            abort_unless((int) $folder->workspace_id === (int) $workspace->id, 403);
+        }
 
         $uploadedFiles = $request->file('files', []);
         $multiple = count($uploadedFiles) > 1;
@@ -60,6 +74,8 @@ class GeoLayerController extends Controller
             $defaultName = pathinfo($originalName, PATHINFO_FILENAME);
 
             GeoLayer::create([
+                'workspace_id' => $workspace->id,
+                'user_id' => $request->user()->id,
                 'folder_id' => $validated['folder_id'] ?? null,
                 'name' => (! $multiple && ! empty($validated['name'])) ? $validated['name'] : $defaultName,
                 'description' => $validated['description'] ?? null,
@@ -83,6 +99,9 @@ class GeoLayerController extends Controller
 
     public function update(Request $request, GeoLayer $layer): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+        abort_unless((int) $layer->workspace_id === (int) $workspace->id, 403);
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -97,8 +116,11 @@ class GeoLayerController extends Controller
         return back()->with('success', __('Layer updated successfully.'));
     }
 
-    public function toggleVisibility(GeoLayer $layer): RedirectResponse
+    public function toggleVisibility(Request $request, GeoLayer $layer): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+        abort_unless((int) $layer->workspace_id === (int) $workspace->id, 403);
+
         $layer->update([
             'is_visible' => ! $layer->is_visible,
         ]);
@@ -106,23 +128,11 @@ class GeoLayerController extends Controller
         return back();
     }
 
-    public function bulkToggle(Request $request): RedirectResponse
+    public function toggleHome(Request $request, GeoLayer $layer): RedirectResponse
     {
-        $validated = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['required', 'integer', 'exists:geo_layers,id'],
-            'is_visible' => ['required', 'boolean'],
-        ]);
+        $workspace = $this->authorizeEdit($request);
+        abort_unless((int) $layer->workspace_id === (int) $workspace->id, 403);
 
-        GeoLayer::query()
-            ->whereIn('id', $validated['ids'])
-            ->update(['is_visible' => $validated['is_visible']]);
-
-        return back();
-    }
-
-    public function toggleHome(GeoLayer $layer): RedirectResponse
-    {
         $layer->update([
             'show_on_home' => ! $layer->show_on_home,
         ]);
@@ -130,8 +140,28 @@ class GeoLayerController extends Controller
         return back();
     }
 
+    public function bulkToggle(Request $request): RedirectResponse
+    {
+        $workspace = $this->authorizeEdit($request);
+
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'exists:geo_layers,id'],
+            'is_visible' => ['required', 'boolean'],
+        ]);
+
+        GeoLayer::query()
+            ->where('workspace_id', $workspace->id)
+            ->whereIn('id', $validated['ids'])
+            ->update(['is_visible' => $validated['is_visible']]);
+
+        return back();
+    }
+
     public function reorder(Request $request): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*.id' => ['required', 'integer', 'exists:geo_layers,id'],
@@ -139,10 +169,11 @@ class GeoLayerController extends Controller
             'items.*.sort_order' => ['required', 'integer', 'min:0'],
         ]);
 
-        DB::transaction(function () use ($validated): void {
+        DB::transaction(function () use ($validated, $workspace): void {
             foreach ($validated['items'] as $item) {
                 GeoLayer::query()
                     ->where('id', $item['id'])
+                    ->where('workspace_id', $workspace->id)
                     ->update([
                         'folder_id' => $item['folder_id'],
                         'sort_order' => $item['sort_order'],
@@ -153,8 +184,11 @@ class GeoLayerController extends Controller
         return back();
     }
 
-    public function destroy(GeoLayer $layer): RedirectResponse
+    public function destroy(Request $request, GeoLayer $layer): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+        abort_unless((int) $layer->workspace_id === (int) $workspace->id, 403);
+
         if (Storage::disk('local')->exists($layer->file_path)) {
             Storage::disk('local')->delete($layer->file_path);
         }
@@ -164,8 +198,14 @@ class GeoLayerController extends Controller
         return back()->with('success', __('Layer deleted successfully.'));
     }
 
-    public function file(GeoLayer $layer): StreamedResponse
+    public function file(Request $request, GeoLayer $layer): StreamedResponse
     {
+        if ($layer->workspace_id !== null) {
+            $user = $request->user();
+            $isMember = $user && $user->workspaces()->where('workspaces.id', $layer->workspace_id)->exists();
+            abort_unless($isMember || ($user && $user->hasRole('super-admin')), 403);
+        }
+
         abort_unless(Storage::disk('local')->exists($layer->file_path), 404);
 
         $mimeType = $layer->file_type === 'kmz'
@@ -175,5 +215,13 @@ class GeoLayerController extends Controller
         return Storage::disk('local')->response($layer->file_path, $layer->file_name, [
             'Content-Type' => $mimeType,
         ]);
+    }
+
+    private function authorizeEdit(Request $request): Workspace
+    {
+        $workspace = WorkspaceContext::resolve($request);
+        abort_unless($workspace && $request->user()?->canEditInWorkspace($workspace), 403);
+
+        return $workspace;
     }
 }

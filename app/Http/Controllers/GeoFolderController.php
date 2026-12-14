@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\GeoFolder;
+use App\Models\Workspace;
+use App\Support\WorkspaceContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +13,8 @@ class GeoFolderController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'parent_id' => ['nullable', 'integer', 'exists:geo_folders,id'],
@@ -18,11 +22,19 @@ class GeoFolderController extends Controller
             'show_on_home' => ['sometimes', 'boolean'],
         ]);
 
+        if (! empty($validated['parent_id'])) {
+            $parent = GeoFolder::findOrFail($validated['parent_id']);
+            abort_unless((int) $parent->workspace_id === (int) $workspace->id, 403);
+        }
+
         $maxOrder = GeoFolder::query()
+            ->where('workspace_id', $workspace->id)
             ->where('parent_id', $validated['parent_id'] ?? null)
             ->max('sort_order') ?? -1;
 
         GeoFolder::create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $request->user()->id,
             'name' => $validated['name'],
             'parent_id' => $validated['parent_id'] ?? null,
             'color' => $validated['color'] ?? '#10b981',
@@ -35,6 +47,9 @@ class GeoFolderController extends Controller
 
     public function update(Request $request, GeoFolder $folder): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+        abort_unless((int) $folder->workspace_id === (int) $workspace->id, 403);
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:120'],
             'parent_id' => ['nullable', 'integer', 'exists:geo_folders,id'],
@@ -54,6 +69,8 @@ class GeoFolderController extends Controller
 
     public function reorder(Request $request): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*.id' => ['required', 'integer', 'exists:geo_folders,id'],
@@ -67,10 +84,11 @@ class GeoFolderController extends Controller
             }
         }
 
-        DB::transaction(function () use ($validated): void {
+        DB::transaction(function () use ($validated, $workspace): void {
             foreach ($validated['items'] as $item) {
                 GeoFolder::query()
                     ->where('id', $item['id'])
+                    ->where('workspace_id', $workspace->id)
                     ->update([
                         'parent_id' => $item['parent_id'],
                         'sort_order' => $item['sort_order'],
@@ -81,8 +99,11 @@ class GeoFolderController extends Controller
         return back();
     }
 
-    public function toggleHome(GeoFolder $folder): RedirectResponse
+    public function toggleHome(Request $request, GeoFolder $folder): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+        abort_unless((int) $folder->workspace_id === (int) $workspace->id, 403);
+
         $folder->update([
             'show_on_home' => ! $folder->show_on_home,
         ]);
@@ -90,11 +111,22 @@ class GeoFolderController extends Controller
         return back();
     }
 
-    public function destroy(GeoFolder $folder): RedirectResponse
+    public function destroy(Request $request, GeoFolder $folder): RedirectResponse
     {
+        $workspace = $this->authorizeEdit($request);
+        abort_unless((int) $folder->workspace_id === (int) $workspace->id, 403);
+
         $folder->delete();
 
         return back()->with('success', __('Folder deleted successfully.'));
+    }
+
+    private function authorizeEdit(Request $request): Workspace
+    {
+        $workspace = WorkspaceContext::resolve($request);
+        abort_unless($workspace && $request->user()?->canEditInWorkspace($workspace), 403);
+
+        return $workspace;
     }
 
     private function wouldCreateCycle(int $folderId, int $targetParentId): bool

@@ -1,14 +1,33 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import ConfirmModal from '../../Components/ConfirmModal.vue';
 import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import LayerTreeNode from '../../Components/LayerTreeNode.vue';
+import WorkspaceSwitcher from '../../Components/WorkspaceSwitcher.vue';
 import { useDragDropTree } from '../../composables/useDragDropTree';
 import { useI18n } from '../../composables/useI18n';
 import { useLayerTree } from '../../composables/useLayerTree';
 
-const { t } = useI18n();
+const { locale, t } = useI18n();
+const page = usePage();
+const authUser = computed(() => page.props.auth?.user);
+const currentRole = computed(() => page.props.auth?.currentWorkspaceRole);
+const canEdit = computed(
+    () =>
+        currentRole.value === 'owner' ||
+        currentRole.value === 'editor' ||
+        (authUser.value?.roles || []).includes('super-admin')
+);
+const canManageUsers = computed(
+    () =>
+        (authUser.value?.roles || []).includes('super-admin') ||
+        (authUser.value?.permissions || []).includes('users.manage')
+);
+
+function logout() {
+    router.post('/logout');
+}
 
 const props = defineProps({
     folders: {
@@ -269,9 +288,7 @@ const homeVisibleFolderIds = computed(() => new Set(homeVisibleFolders.value.map
 
 const homeVisibleLayers = computed(() =>
     props.layers.filter(
-        (layer) =>
-            layer.show_on_home &&
-            (!layer.folder_id || homeVisibleFolderIds.value.has(layer.folder_id))
+        (layer) => layer.show_on_home && (!layer.folder_id || homeVisibleFolderIds.value.has(layer.folder_id))
     )
 );
 
@@ -282,19 +299,12 @@ const { folderTree, rootLayers } = useLayerTree(homeVisibleFolders, homeVisibleL
     query: treeFilterQuery,
     folderId: treeFilterFolderId,
 });
-const {
-    dragItem,
-    startDrag,
-    endDrag,
-    dropIntoFolder,
-    dropOnFolderEdge,
-    dropOnLayer,
-    dropToRoot,
-} = useDragDropTree(foldersRef, layersRef);
-
-const visibleLayerIdsSet = computed(
-    () => new Set(props.layers.filter((l) => l.is_visible).map((l) => l.id))
+const { dragItem, startDrag, endDrag, dropIntoFolder, dropOnFolderEdge, dropOnLayer, dropToRoot } = useDragDropTree(
+    foldersRef,
+    layersRef
 );
+
+const visibleLayerIdsSet = computed(() => new Set(props.layers.filter((l) => l.is_visible).map((l) => l.id)));
 const emptySet = new Set();
 const isRootDropOver = ref(false);
 const rootLayerDropTarget = ref(null);
@@ -321,11 +331,7 @@ function onRootLayerDrop(event, layer) {
 
 function toggleFolderLayers(ids, show) {
     if (!ids || ids.length === 0) return;
-    router.patch(
-        '/layers/bulk-toggle',
-        { ids, is_visible: show },
-        { preserveScroll: true }
-    );
+    router.patch('/layers/bulk-toggle', { ids, is_visible: show }, { preserveScroll: true });
 }
 
 function formatBytes(bytes) {
@@ -357,8 +363,17 @@ function formatBytes(bytes) {
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <WorkspaceSwitcher />
                     <LanguageSwitcher />
+                    <Link
+                        v-if="canManageUsers"
+                        href="/users"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                        title="Users & Permissions"
+                    >
+                        <iconify-icon icon="fa7-solid:users-gear" class="text-xs text-sky-400"></iconify-icon>
+                    </Link>
                     <Link
                         href="/"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:bg-emerald-500 active:scale-[0.98]"
@@ -366,11 +381,31 @@ function formatBytes(bytes) {
                         <iconify-icon icon="fa7-solid:earth-americas" class="text-xs"></iconify-icon>
                         {{ t('layers.openMap') }}
                     </Link>
+                    <button
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-semibold text-zinc-400 transition hover:bg-zinc-800 hover:text-rose-300"
+                        title="Logout"
+                        @click="logout"
+                    >
+                        <iconify-icon icon="fa7-solid:right-from-bracket" class="text-xs"></iconify-icon>
+                    </button>
                 </div>
             </div>
         </header>
 
         <main class="mx-auto space-y-6 px-4 py-6 sm:px-6">
+            <div
+                v-if="!canEdit"
+                class="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-200"
+            >
+                <iconify-icon icon="fa7-solid:eye" class="text-sm"></iconify-icon>
+                {{
+                    locale === 'pt-BR'
+                        ? 'Você está no modo somente visualização (viewer) neste workspace. Edições e exclusões estão bloqueadas.'
+                        : 'You are in read-only mode (viewer) in this workspace. Edits and deletions are disabled.'
+                }}
+            </div>
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <!-- Left Column: Folders & Upload -->
                 <div class="space-y-6 lg:col-span-5">
@@ -643,7 +678,11 @@ function formatBytes(bytes) {
                                             :icon="folder.show_on_home ? 'fa7-solid:house' : 'fa7-solid:eye-slash'"
                                             class="text-[10px]"
                                         ></iconify-icon>
-                                        {{ folder.show_on_home ? t('layers.homeVisibleStatus') : t('layers.homeHiddenStatus') }}
+                                        {{
+                                            folder.show_on_home
+                                                ? t('layers.homeVisibleStatus')
+                                                : t('layers.homeHiddenStatus')
+                                        }}
                                     </button>
 
                                     <button
@@ -678,7 +717,10 @@ function formatBytes(bytes) {
                     <section class="rounded-2xl border border-zinc-800/80 bg-zinc-900/70 p-5 shadow-xl">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <iconify-icon icon="fa7-solid:arrows-up-down-left-right" class="text-sm text-emerald-400"></iconify-icon>
+                                <iconify-icon
+                                    icon="fa7-solid:arrows-up-down-left-right"
+                                    class="text-sm text-emerald-400"
+                                ></iconify-icon>
                                 <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">
                                     {{ t('layers.organizerSection') }}
                                 </h2>
@@ -690,8 +732,13 @@ function formatBytes(bytes) {
 
                         <!-- Tree Filter Bar -->
                         <div class="mt-3 flex flex-wrap items-center gap-2">
-                            <div class="flex min-w-0 flex-1 items-center rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 focus-within:border-emerald-500/60 focus-within:ring-1 focus-within:ring-emerald-500/50">
-                                <iconify-icon icon="fa7-solid:filter" class="mr-2 text-[11px] text-zinc-500"></iconify-icon>
+                            <div
+                                class="flex min-w-0 flex-1 items-center rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 focus-within:border-emerald-500/60 focus-within:ring-1 focus-within:ring-emerald-500/50"
+                            >
+                                <iconify-icon
+                                    icon="fa7-solid:filter"
+                                    class="mr-2 text-[11px] text-zinc-500"
+                                ></iconify-icon>
                                 <input
                                     v-model="treeFilterQuery"
                                     type="text"
@@ -714,7 +761,11 @@ function formatBytes(bytes) {
                             >
                                 <option value="all">{{ t('map.filterAllFolders') }}</option>
                                 <option value="none">{{ t('map.filterRootOnly') }}</option>
-                                <option v-for="folder in homeVisibleFolders" :key="`tree-filter-${folder.id}`" :value="String(folder.id)">
+                                <option
+                                    v-for="folder in homeVisibleFolders"
+                                    :key="`tree-filter-${folder.id}`"
+                                    :value="String(folder.id)"
+                                >
                                     {{ folder.name }}
                                 </option>
                             </select>
@@ -731,13 +782,18 @@ function formatBytes(bytes) {
                             ]"
                             @dragover.prevent="isRootDropOver = true"
                             @dragleave="isRootDropOver = false"
-                            @drop.prevent="isRootDropOver = false; dropToRoot()"
+                            @drop.prevent="
+                                isRootDropOver = false;
+                                dropToRoot();
+                            "
                         >
                             <iconify-icon icon="fa7-solid:arrow-up-from-bracket" class="text-[10px]"></iconify-icon>
                             {{ t('map.dropToRoot') }}
                         </div>
 
-                        <div class="mt-3 max-h-72 space-y-1 overflow-y-auto rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-2">
+                        <div
+                            class="mt-3 max-h-72 space-y-1 overflow-y-auto rounded-xl border border-zinc-800/70 bg-zinc-950/40 p-2"
+                        >
                             <LayerTreeNode
                                 v-for="node in folderTree"
                                 :key="`org-folder-${node.id}`"
@@ -745,7 +801,12 @@ function formatBytes(bytes) {
                                 :visible-layer-ids="visibleLayerIdsSet"
                                 :loading-layer-ids="emptySet"
                                 :drag-item="dragItem"
-                                @toggle-layer="(id) => { const l = layers.find((x) => x.id === id); if (l) toggleLayer(l); }"
+                                @toggle-layer="
+                                    (id) => {
+                                        const l = layers.find((x) => x.id === id);
+                                        if (l) toggleLayer(l);
+                                    }
+                                "
                                 @toggle-folder="toggleFolderLayers"
                                 @zoom-layer="(layer) => router.visit(`/?focus=${layer.id}`)"
                                 @drag-start="startDrag"
@@ -763,9 +824,11 @@ function formatBytes(bytes) {
                                 :class="[
                                     {
                                         'border-t-2 border-emerald-400':
-                                            rootLayerDropTarget?.id === layer.id && rootLayerDropTarget?.position === 'before',
+                                            rootLayerDropTarget?.id === layer.id &&
+                                            rootLayerDropTarget?.position === 'before',
                                         'border-b-2 border-emerald-400':
-                                            rootLayerDropTarget?.id === layer.id && rootLayerDropTarget?.position === 'after',
+                                            rootLayerDropTarget?.id === layer.id &&
+                                            rootLayerDropTarget?.position === 'after',
                                         'opacity-50': dragItem?.type === 'layer' && dragItem?.id === layer.id,
                                     },
                                 ]"
@@ -797,7 +860,10 @@ function formatBytes(bytes) {
                                 </span>
                             </div>
 
-                            <p v-if="folderTree.length === 0 && rootLayers.length === 0" class="py-4 text-center text-[11px] text-zinc-500">
+                            <p
+                                v-if="folderTree.length === 0 && rootLayers.length === 0"
+                                class="py-4 text-center text-[11px] text-zinc-500"
+                            >
                                 {{ t('layers.noLayersFound') }}
                             </p>
                         </div>
@@ -913,7 +979,11 @@ function formatBytes(bytes) {
                                             :icon="layer.show_on_home ? 'fa7-solid:house' : 'fa7-solid:eye-slash'"
                                             class="text-[11px]"
                                         ></iconify-icon>
-                                        {{ layer.show_on_home ? t('layers.homeVisibleStatus') : t('layers.homeHiddenStatus') }}
+                                        {{
+                                            layer.show_on_home
+                                                ? t('layers.homeVisibleStatus')
+                                                : t('layers.homeHiddenStatus')
+                                        }}
                                     </button>
 
                                     <!-- Toggler Button for Map Visibility -->
@@ -928,11 +998,7 @@ function formatBytes(bytes) {
                                                     !layer.is_visible,
                                             },
                                         ]"
-                                        :title="
-                                            layer.is_visible
-                                                ? t('layers.toggleToHide')
-                                                : t('layers.toggleToShow')
-                                        "
+                                        :title="layer.is_visible ? t('layers.toggleToHide') : t('layers.toggleToShow')"
                                         @click="toggleLayer(layer)"
                                     >
                                         <iconify-icon
@@ -991,7 +1057,9 @@ function formatBytes(bytes) {
         >
             <div class="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-white">{{ t('layers.editModalTitle') }}</h3>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-white">
+                        {{ t('layers.editModalTitle') }}
+                    </h3>
                     <button type="button" class="text-zinc-400 hover:text-zinc-200" @click="editingLayer = null">
                         <iconify-icon icon="fa7-solid:xmark" class="text-sm"></iconify-icon>
                     </button>
@@ -999,7 +1067,9 @@ function formatBytes(bytes) {
 
                 <form class="mt-4 space-y-3" @submit.prevent="saveEdit">
                     <div>
-                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">{{ t('layers.nameLabel') }}</label>
+                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">
+                            {{ t('layers.nameLabel') }}
+                        </label>
                         <input
                             v-model="editForm.name"
                             type="text"
@@ -1009,7 +1079,9 @@ function formatBytes(bytes) {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">{{ t('layers.folderField') }}</label>
+                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">
+                            {{ t('layers.folderField') }}
+                        </label>
                         <select
                             v-model="editForm.folder_id"
                             class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
@@ -1022,7 +1094,9 @@ function formatBytes(bytes) {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">{{ t('layers.descriptionLabel') }}</label>
+                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">
+                            {{ t('layers.descriptionLabel') }}
+                        </label>
                         <textarea
                             v-model="editForm.description"
                             rows="2"
@@ -1031,7 +1105,9 @@ function formatBytes(bytes) {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">{{ t('layers.colorLabel') }}</label>
+                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">
+                            {{ t('layers.colorLabel') }}
+                        </label>
                         <div class="flex items-center gap-1.5">
                             <button
                                 v-for="preset in colorPresets"

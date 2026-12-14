@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import mapboxgl from 'mapbox-gl';
 import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import LayerTreeNode from '../../Components/LayerTreeNode.vue';
+import WorkspaceSwitcher from '../../Components/WorkspaceSwitcher.vue';
 import { useI18n } from '../../composables/useI18n';
 import { useDragDropTree } from '../../composables/useDragDropTree';
 import { useLayerTree } from '../../composables/useLayerTree';
@@ -27,6 +28,16 @@ const props = defineProps({
 
 const page = usePage();
 const mapboxToken = computed(() => page.props.mapbox?.token || '');
+const authUser = computed(() => page.props.auth?.user);
+const canManageUsers = computed(
+    () =>
+        (authUser.value?.roles || []).includes('super-admin') ||
+        (authUser.value?.permissions || []).includes('users.manage')
+);
+
+function logout() {
+    router.post('/logout');
+}
 
 const mapContainer = ref(null);
 let map = null;
@@ -36,7 +47,7 @@ let activePopup = null;
 const isMapReady = ref(false);
 const isSidebarOpen = ref(true);
 const isKmlMasterVisible = ref(true);
-const isTerrainEnabled = ref(true);
+const isTerrainEnabled = ref(false);
 const activeStyle = ref('mapbox://styles/mapbox/satellite-streets-v12');
 const selectedLayerId = ref(null);
 const layerError = ref('');
@@ -58,15 +69,10 @@ const { folderTree, rootLayers } = useLayerTree(foldersRef, layersRef, {
     folderId: sidebarFilterFolderId,
 });
 
-const {
-    dragItem,
-    startDrag,
-    endDrag,
-    dropIntoFolder,
-    dropOnFolderEdge,
-    dropOnLayer,
-    dropToRoot,
-} = useDragDropTree(foldersRef, layersRef);
+const { dragItem, startDrag, endDrag, dropIntoFolder, dropOnFolderEdge, dropOnLayer, dropToRoot } = useDragDropTree(
+    foldersRef,
+    layersRef
+);
 
 const rootLayerDropTarget = ref(null);
 const isRootDropOver = ref(false);
@@ -94,7 +100,11 @@ function onRootLayerDrop(event, layer) {
 const selectedLayer = computed(() => props.layers.find((l) => l.id === selectedLayerId.value) || null);
 
 const mapStyles = computed(() => [
-    { id: 'mapbox://styles/mapbox/satellite-streets-v12', label: t('map.styles.satelliteStreets'), icon: 'fa7-solid:satellite' },
+    {
+        id: 'mapbox://styles/mapbox/satellite-streets-v12',
+        label: t('map.styles.satelliteStreets'),
+        icon: 'fa7-solid:satellite',
+    },
     { id: 'mapbox://styles/mapbox/satellite-v9', label: t('map.styles.satellite'), icon: 'fa7-solid:earth-americas' },
     { id: 'mapbox://styles/mapbox/streets-v12', label: t('map.styles.streets'), icon: 'fa7-solid:map' },
     { id: 'mapbox://styles/mapbox/dark-v11', label: t('map.styles.dark'), icon: 'fa7-solid:moon' },
@@ -120,14 +130,7 @@ function parseCoordinatePair(latRaw, lngRaw) {
     }
     const lat = Number(latRaw);
     const lng = Number(lngRaw);
-    if (
-        !Number.isFinite(lat) ||
-        !Number.isFinite(lng) ||
-        lat < -90 ||
-        lat > 90 ||
-        lng < -180 ||
-        lng > 180
-    ) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
         return null;
     }
     return { lat, lng };
@@ -137,10 +140,7 @@ function parseUrlState() {
     const params = new URLSearchParams(window.location.search);
 
     // Separated lat & long take precedence
-    let coords = parseCoordinatePair(
-        params.get('lat'),
-        params.get('long') ?? params.get('lng')
-    );
+    let coords = parseCoordinatePair(params.get('lat'), params.get('long') ?? params.get('lng'));
 
     // Fallback to combined lat-long=-33.01844, 26.78744
     if (!coords && params.has('lat-long')) {
@@ -188,6 +188,11 @@ function syncUrlState() {
             url.searchParams.set('q', qTrimmed);
         } else {
             url.searchParams.delete('q');
+        }
+
+        const wsSlug = page.props.auth?.currentWorkspace?.slug;
+        if (wsSlug) {
+            url.searchParams.set('workspace', wsSlug);
         }
 
         window.history.replaceState(window.history.state, '', url.toString());
@@ -676,9 +681,9 @@ onBeforeUnmount(() => {
                     <code class="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-emerald-300">.env</code>
                     :
                 </p>
-                <pre
-                    class="mt-3 rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-emerald-400"
-                >MAPBOX_API_KEY=pk.eyJ1...</pre>
+                <pre class="mt-3 rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-emerald-400">
+MAPBOX_API_KEY=pk.eyJ1...</pre
+                >
                 <p class="mt-3 text-[11px] text-zinc-400">
                     {{ t('map.missingKeyFooter') }}
                     <code class="font-mono text-zinc-300">config/services.php</code>
@@ -841,12 +846,41 @@ onBeforeUnmount(() => {
 
                 <LanguageSwitcher />
 
+                <WorkspaceSwitcher />
+
+                <Link
+                    v-if="canManageUsers"
+                    href="/users"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 shadow-xl backdrop-blur-xl transition hover:bg-zinc-800"
+                    title="Users & Permissions"
+                >
+                    <iconify-icon icon="fa7-solid:users-gear" class="text-xs text-sky-400"></iconify-icon>
+                </Link>
+
                 <Link
                     href="/layer-config"
                     class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-3 py-1.5 text-xs font-semibold text-zinc-100 shadow-xl backdrop-blur-xl transition hover:border-emerald-500/50 hover:bg-zinc-800"
                 >
                     <iconify-icon icon="fa7-solid:folder-plus" class="text-xs text-emerald-400"></iconify-icon>
                     {{ t('map.manageLayers') }}
+                </Link>
+
+                <button
+                    v-if="authUser"
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-semibold text-zinc-400 shadow-xl backdrop-blur-xl transition hover:bg-zinc-800 hover:text-rose-300"
+                    title="Logout"
+                    @click="logout"
+                >
+                    <iconify-icon icon="fa7-solid:right-from-bracket" class="text-xs"></iconify-icon>
+                </button>
+                <Link
+                    v-else
+                    href="/login"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-600/90 px-3 py-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur-xl transition hover:bg-emerald-500"
+                >
+                    <iconify-icon icon="fa7-solid:right-to-bracket" class="text-xs"></iconify-icon>
+                    Login
                 </Link>
             </div>
         </header>
@@ -859,7 +893,9 @@ onBeforeUnmount(() => {
             <div class="flex items-center justify-between border-b border-zinc-800/80 px-3.5 py-2.5">
                 <div class="flex items-center gap-2">
                     <iconify-icon icon="fa7-solid:folder-tree" class="text-xs text-emerald-400"></iconify-icon>
-                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">{{ t('map.sidebarTitle') }}</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">
+                        {{ t('map.sidebarTitle') }}
+                    </span>
                 </div>
                 <div class="flex items-center gap-1">
                     <button
@@ -888,7 +924,9 @@ onBeforeUnmount(() => {
 
             <!-- Sidebar Filter Bar -->
             <div class="space-y-1.5 border-b border-zinc-800/80 bg-zinc-950/40 px-2.5 py-2">
-                <div class="flex items-center rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 focus-within:border-emerald-500/60 focus-within:ring-1 focus-within:ring-emerald-500/40">
+                <div
+                    class="flex items-center rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 focus-within:border-emerald-500/60 focus-within:ring-1 focus-within:ring-emerald-500/40"
+                >
                     <iconify-icon icon="fa7-solid:filter" class="mr-1.5 text-[10px] text-zinc-500"></iconify-icon>
                     <input
                         v-model="sidebarFilterQuery"
@@ -930,7 +968,10 @@ onBeforeUnmount(() => {
                 ]"
                 @dragover.prevent="isRootDropOver = true"
                 @dragleave="isRootDropOver = false"
-                @drop.prevent="isRootDropOver = false; dropToRoot()"
+                @drop.prevent="
+                    isRootDropOver = false;
+                    dropToRoot();
+                "
             >
                 <iconify-icon icon="fa7-solid:arrow-up-from-bracket" class="text-[10px]"></iconify-icon>
                 {{ t('map.dropToRoot') }}
@@ -943,7 +984,11 @@ onBeforeUnmount(() => {
                 >
                     <iconify-icon icon="fa7-solid:map-location-dot" class="text-2xl text-zinc-600"></iconify-icon>
                     <p class="mt-2 text-xs font-medium text-zinc-400">
-                        {{ (sidebarFilterQuery || sidebarFilterFolderId !== 'all') ? t('map.emptyFilter') : t('map.emptyTitle') }}
+                        {{
+                            sidebarFilterQuery || sidebarFilterFolderId !== 'all'
+                                ? t('map.emptyFilter')
+                                : t('map.emptyTitle')
+                        }}
                     </p>
                     <Link
                         v-if="!sidebarFilterQuery && sidebarFilterFolderId === 'all'"

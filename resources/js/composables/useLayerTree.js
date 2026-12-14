@@ -50,9 +50,7 @@ export function useLayerTree(foldersRef, layersRef, filterOptions = null) {
                   )
                 : node.layers;
 
-            const matchedChildren = node.children
-                .map(filterNode)
-                .filter(Boolean);
+            const matchedChildren = node.children.map(filterNode).filter(Boolean);
 
             if (folderId !== 'all') {
                 const targetId = Number(folderId);
@@ -63,9 +61,7 @@ export function useLayerTree(foldersRef, layersRef, filterOptions = null) {
                         children: matchedChildren,
                     };
                 }
-                return matchedChildren.length > 0
-                    ? { ...node, layers: [], children: matchedChildren }
-                    : null;
+                return matchedChildren.length > 0 ? { ...node, layers: [], children: matchedChildren } : null;
             }
 
             if (!query || folderMatches || matchedLayers.length > 0 || matchedChildren.length > 0) {
@@ -98,9 +94,7 @@ export function useLayerTree(foldersRef, layersRef, filterOptions = null) {
         }
 
         return layers.filter(
-            (l) =>
-                l.name.toLowerCase().includes(query) ||
-                (l.file_name && l.file_name.toLowerCase().includes(query))
+            (l) => l.name.toLowerCase().includes(query) || (l.file_name && l.file_name.toLowerCase().includes(query))
         );
     });
 

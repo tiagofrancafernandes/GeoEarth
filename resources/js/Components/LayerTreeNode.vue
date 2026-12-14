@@ -180,11 +180,7 @@ function onLayerDrop(event, layer) {
                 :title="folderState === 'all' ? t('map.hideFolder') : t('map.showFolder')"
                 @click="handleToggleFolder"
             >
-                <iconify-icon
-                    v-if="folderState === 'all'"
-                    icon="fa7-solid:check"
-                    class="text-[9px]"
-                ></iconify-icon>
+                <iconify-icon v-if="folderState === 'all'" icon="fa7-solid:check" class="text-[9px]"></iconify-icon>
                 <iconify-icon
                     v-else-if="folderState === 'partial'"
                     icon="fa7-solid:minus"
@@ -248,7 +244,9 @@ function onLayerDrop(event, layer) {
                     },
                 ]"
                 :style="{ paddingLeft: `${(depth + 1) * 14 + 18}px` }"
-                @dragstart.stop="emit('drag-start', { type: 'layer', id: layer.id, folder_id: layer.folder_id }, $event)"
+                @dragstart.stop="
+                    emit('drag-start', { type: 'layer', id: layer.id, folder_id: layer.folder_id }, $event)
+                "
                 @dragend="emit('drag-end')"
                 @dragover.stop="onLayerDragOver($event, layer)"
                 @dragleave="layerDropTarget = null"
@@ -265,8 +263,9 @@ function onLayerDrop(event, layer) {
                     :class="[
                         {
                             'border-emerald-500 bg-emerald-500 text-zinc-950': visibleLayerIds.has(layer.id),
-                            'border-zinc-700 bg-zinc-900 text-transparent hover:border-zinc-500':
-                                !visibleLayerIds.has(layer.id),
+                            'border-zinc-700 bg-zinc-900 text-transparent hover:border-zinc-500': !visibleLayerIds.has(
+                                layer.id
+                            ),
                         },
                     ]"
                     :title="visibleLayerIds.has(layer.id) ? t('map.hideOnMap') : t('map.showOnMap')"

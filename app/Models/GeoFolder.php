@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class GeoFolder extends Model
 {
     protected $fillable = [
+        'workspace_id',
+        'user_id',
         'parent_id',
         'name',
         'color',
@@ -24,6 +26,16 @@ class GeoFolder extends Model
             'show_on_home' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class, 'workspace_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function parent(): BelongsTo

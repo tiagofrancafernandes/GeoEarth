@@ -4,6 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\GeoFolder;
 use App\Models\GeoLayer;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\WorkspaceContext;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +17,30 @@ use Tests\TestCase;
 class GeoLayersTest extends TestCase
 {
     use RefreshDatabase;
+
+    private User $user;
+    private Workspace $workspace;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RolePermissionSeeder::class);
+
+        $this->user = User::factory()->create();
+        $this->user->assignRole('member');
+
+        $this->workspace = Workspace::create([
+            'name' => 'Test Workspace',
+            'slug' => 'test-ws-' . uniqid(),
+            'owner_id' => $this->user->id,
+            'is_personal' => true,
+        ]);
+        $this->workspace->members()->attach($this->user->id, ['role' => Workspace::ROLE_OWNER]);
+
+        $this->actingAs($this->user);
+        $this->withSession([WorkspaceContext::SESSION_KEY => $this->workspace->id]);
+    }
 
     public function testMapPageRendersWithMapboxConfig(): void
     {
@@ -78,7 +106,7 @@ class GeoLayersTest extends TestCase
     {
         Storage::fake('local');
 
-        $folder = GeoFolder::create(['name' => 'Áreas', 'color' => '#10b981']);
+        $folder = GeoFolder::create(['workspace_id' => $this->workspace->id, 'name' => 'Áreas', 'color' => '#10b981']);
         $kmlFile = UploadedFile::fake()->createWithContent(
             'talhao.kml',
             '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><name>Ponto</name></Placemark></kml>'
@@ -136,10 +164,10 @@ class GeoLayersTest extends TestCase
         $this->assertDatabaseCount('geo_layers', 0);
     }
 
-    public function test_can_reorder_and_nest_folders_and_prevents_cycles(): void
+    public function testCanReorderAndNestFoldersAndPreventsCycles(): void
     {
-        $folderA = GeoFolder::create(['name' => 'A', 'sort_order' => 0]);
-        $folderB = GeoFolder::create(['name' => 'B', 'sort_order' => 1]);
+        $folderA = GeoFolder::create(['workspace_id' => $this->workspace->id, 'name' => 'A', 'sort_order' => 0]);
+        $folderB = GeoFolder::create(['workspace_id' => $this->workspace->id, 'name' => 'B', 'sort_order' => 1]);
 
         // Move folderB inside folderA
         $this->post('/folders/reorder', [
@@ -160,10 +188,11 @@ class GeoLayersTest extends TestCase
         $this->assertNull($folderA->fresh()->parent_id);
     }
 
-    public function test_can_reorder_and_move_layers_between_folders_and_root(): void
+    public function testCanReorderAndMoveLayersBetweenFoldersAndRoot(): void
     {
-        $folder = GeoFolder::create(['name' => 'Destino', 'sort_order' => 0]);
+        $folder = GeoFolder::create(['workspace_id' => $this->workspace->id, 'name' => 'Destino', 'sort_order' => 0]);
         $layer1 = GeoLayer::create([
+            'workspace_id' => $this->workspace->id,
             'name' => 'L1',
             'file_name' => 'l1.kml',
             'file_path' => 'geo-layers/l1.kml',
@@ -171,6 +200,7 @@ class GeoLayersTest extends TestCase
             'sort_order' => 0,
         ]);
         $layer2 = GeoLayer::create([
+            'workspace_id' => $this->workspace->id,
             'name' => 'L2',
             'file_name' => 'l2.kml',
             'file_path' => 'geo-layers/l2.kml',
@@ -201,9 +231,10 @@ class GeoLayersTest extends TestCase
         $this->assertSame(1, $layer1->fresh()->sort_order);
     }
 
-    public function test_can_toggle_show_on_home_independently_of_map_visibility(): void
+    public function testCanToggleShowOnHomeIndependentlyOfMapVisibility(): void
     {
         $layer = GeoLayer::create([
+            'workspace_id' => $this->workspace->id,
             'name' => 'Obsoleto',
             'file_name' => 'obsoleto.kml',
             'file_path' => 'geo-layers/obsoleto.kml',
@@ -225,11 +256,12 @@ class GeoLayersTest extends TestCase
         $this->get('/layer-config')->assertInertia(fn (Assert $page) => $page->has('layers', 1));
     }
 
-    public function test_can_toggle_folder_show_on_home_and_hides_nested_items(): void
+    public function testCanToggleFolderShowOnHomeAndHidesNestedItems(): void
     {
-        $parent = GeoFolder::create(['name' => 'Pasta Pai', 'show_on_home' => true]);
-        $child = GeoFolder::create(['name' => 'Subpasta', 'parent_id' => $parent->id, 'show_on_home' => true]);
+        $parent = GeoFolder::create(['workspace_id' => $this->workspace->id, 'name' => 'Pasta Pai', 'show_on_home' => true]);
+        $child = GeoFolder::create(['workspace_id' => $this->workspace->id, 'name' => 'Subpasta', 'parent_id' => $parent->id, 'show_on_home' => true]);
         GeoLayer::create([
+            'workspace_id' => $this->workspace->id,
             'folder_id' => $child->id,
             'name' => 'Camada Interna',
             'file_name' => 'interna.kml',
@@ -239,7 +271,8 @@ class GeoLayersTest extends TestCase
             'show_on_home' => true,
         ]);
 
-        $this->get('/')->assertInertia(fn (Assert $page) => $page
+        $this->get('/')->assertInertia(
+            fn (Assert $page) => $page
             ->has('folders', 2)
             ->has('layers', 1)
         );
@@ -249,19 +282,22 @@ class GeoLayersTest extends TestCase
         $this->assertFalse($parent->fresh()->show_on_home);
 
         // Both parent, child, and inner layer are hidden from home, but still present on /layer-config
-        $this->get('/')->assertInertia(fn (Assert $page) => $page
+        $this->get('/')->assertInertia(
+            fn (Assert $page) => $page
             ->has('folders', 0)
             ->has('layers', 0)
         );
-        $this->get('/layer-config')->assertInertia(fn (Assert $page) => $page
+        $this->get('/layer-config')->assertInertia(
+            fn (Assert $page) => $page
             ->has('folders', 2)
             ->has('layers', 1)
         );
     }
 
-    public function test_can_bulk_toggle_folder_layers_visibility(): void
+    public function testCanBulkToggleFolderLayersVisibility(): void
     {
         $l1 = GeoLayer::create([
+            'workspace_id' => $this->workspace->id,
             'name' => 'L1',
             'file_name' => 'l1.kml',
             'file_path' => 'geo-layers/l1.kml',
@@ -269,6 +305,7 @@ class GeoLayersTest extends TestCase
             'is_visible' => true,
         ]);
         $l2 = GeoLayer::create([
+            'workspace_id' => $this->workspace->id,
             'name' => 'L2',
             'file_name' => 'l2.kml',
             'file_path' => 'geo-layers/l2.kml',

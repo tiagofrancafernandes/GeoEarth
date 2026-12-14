@@ -2,45 +2,51 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\WorkspaceContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
     /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $currentWorkspace = $user ? WorkspaceContext::resolve($request) : null;
+
         return [
             ...parent::share($request),
             'locale' => fn () => app()->getLocale(),
             'mapbox' => [
                 'token' => config('services.mapbox.token'),
             ],
+            'auth' => fn () => $user ? [
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'roles' => $user->getRoleNames()->values(),
+                    'permissions' => $user->getAllPermissions()->pluck('name')->values(),
+                ],
+                'workspaces' => $user->workspaces()->get(['workspaces.id', 'workspaces.name', 'workspaces.slug', 'workspaces.is_personal', 'workspaces.owner_id']),
+                'currentWorkspace' => $currentWorkspace ? [
+                    'id' => $currentWorkspace->id,
+                    'name' => $currentWorkspace->name,
+                    'slug' => $currentWorkspace->slug,
+                    'is_personal' => $currentWorkspace->is_personal,
+                    'owner_id' => $currentWorkspace->owner_id,
+                ] : null,
+                'currentWorkspaceRole' => $currentWorkspace ? $user->workspaceRole($currentWorkspace) : null,
+            ] : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

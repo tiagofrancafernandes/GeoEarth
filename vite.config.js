@@ -33,7 +33,7 @@ export default defineConfig({
         VueDevTools({
             appendTo: 'resources/js/app.js',
             componentInspector: true,
-            launchEditor: process.env.LAUNCH_EDITOR ?? "code",
+            launchEditor: process.env.LAUNCH_EDITOR ?? 'code',
         }),
     ],
 
