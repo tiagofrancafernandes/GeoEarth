@@ -2,10 +2,14 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import mapboxgl from 'mapbox-gl';
+import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import LayerTreeNode from '../../Components/LayerTreeNode.vue';
+import { useI18n } from '../../composables/useI18n';
 import { useLayerTree } from '../../composables/useLayerTree';
 import { useMapboxSearch } from '../../composables/useMapboxSearch';
 import { fetchAndParseLayer } from '../../utils/kmlParser';
+
+const { locale, t } = useI18n();
 
 const props = defineProps({
     folders: {
@@ -47,12 +51,12 @@ const { folderTree, rootLayers } = useLayerTree(foldersRef, layersRef);
 
 const selectedLayer = computed(() => props.layers.find((l) => l.id === selectedLayerId.value) || null);
 
-const mapStyles = [
-    { id: 'mapbox://styles/mapbox/satellite-streets-v12', label: 'Satélite + Ruas', icon: 'fa7-solid:satellite' },
-    { id: 'mapbox://styles/mapbox/satellite-v9', label: 'Satélite Puro', icon: 'fa7-solid:earth-americas' },
-    { id: 'mapbox://styles/mapbox/streets-v12', label: 'Mapa Urbano', icon: 'fa7-solid:map' },
-    { id: 'mapbox://styles/mapbox/dark-v11', label: 'Modo Escuro', icon: 'fa7-solid:moon' },
-];
+const mapStyles = computed(() => [
+    { id: 'mapbox://styles/mapbox/satellite-streets-v12', label: t('map.styles.satelliteStreets'), icon: 'fa7-solid:satellite' },
+    { id: 'mapbox://styles/mapbox/satellite-v9', label: t('map.styles.satellite'), icon: 'fa7-solid:earth-americas' },
+    { id: 'mapbox://styles/mapbox/streets-v12', label: t('map.styles.streets'), icon: 'fa7-solid:map' },
+    { id: 'mapbox://styles/mapbox/dark-v11', label: t('map.styles.dark'), icon: 'fa7-solid:moon' },
+]);
 
 // Mapbox Place Search
 const {
@@ -62,7 +66,10 @@ const {
     searchError,
     onQueryInput,
     clearSearch,
-} = useMapboxSearch(() => mapboxToken.value);
+} = useMapboxSearch(
+    () => mapboxToken.value,
+    () => (locale.value === 'pt-BR' ? 'pt' : 'en')
+);
 
 function selectSearchResult(item) {
     if (!map || !item.coordinates) return;
@@ -156,7 +163,7 @@ async function ensureLayerParsed(layer) {
         parsedCache.set(layer.id, parsed);
         return parsed;
     } catch (err) {
-        layerError.value = `Erro ao carregar "${layer.name}": ${err.message}`;
+        layerError.value = t('map.loadError', { name: layer.name, error: err.message });
         return null;
     } finally {
         const doneLoading = new Set(loadingLayerIds.value);
@@ -473,7 +480,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <Head title="Explorador Globo 3D" />
+    <Head :title="t('map.headTitle')" />
 
     <div class="relative h-screen w-screen overflow-hidden bg-zinc-950 text-zinc-100">
         <!-- Mapbox Canvas -->
@@ -487,11 +494,10 @@ onBeforeUnmount(() => {
             <div class="max-w-md rounded-2xl border border-zinc-800 bg-zinc-900/95 p-6 shadow-2xl">
                 <div class="flex items-center gap-3 text-amber-400">
                     <iconify-icon icon="fa7-solid:triangle-exclamation" class="text-xl"></iconify-icon>
-                    <h2 class="text-sm font-bold uppercase tracking-wider">Chave Mapbox não configurada</h2>
+                    <h2 class="text-sm font-bold uppercase tracking-wider">{{ t('map.missingKeyTitle') }}</h2>
                 </div>
                 <p class="mt-3 text-xs leading-relaxed text-zinc-300">
-                    Para visualizar o globo 3D, satélite, relevo e pesquisar locais, adicione sua chave pública da API
-                    do Mapbox no arquivo
+                    {{ t('map.missingKeyDesc') }}
                     <code class="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-emerald-300">.env</code>
                     :
                 </p>
@@ -499,7 +505,7 @@ onBeforeUnmount(() => {
 MAPBOX_API_KEY=pk.eyJ1...</pre
                 >
                 <p class="mt-3 text-[11px] text-zinc-400">
-                    A configuração é lida via
+                    {{ t('map.missingKeyFooter') }}
                     <code class="font-mono text-zinc-300">config/services.php</code>
                     (
                     <code class="font-mono text-zinc-300">services.mapbox.token</code>
@@ -511,7 +517,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
                     >
                         <iconify-icon icon="fa7-solid:folder-tree" class="text-xs"></iconify-icon>
-                        Ir para Cadastro de KML/KMZ
+                        {{ t('map.goToManager') }}
                     </Link>
                 </div>
             </div>
@@ -545,7 +551,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                     @click="isSidebarOpen = !isSidebarOpen"
                 >
                     <iconify-icon icon="fa7-solid:layer-group" class="text-xs"></iconify-icon>
-                    Lugares ({{ layers.length }})
+                    {{ t('map.placesCount', { count: layers.length }) }}
                 </button>
 
                 <!-- Mapbox Place Search -->
@@ -560,7 +566,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                         <input
                             :value="searchQuery"
                             type="text"
-                            placeholder="Pesquisar local no Mapbox..."
+                            :placeholder="t('map.searchPlaceholder')"
                             class="w-full bg-transparent text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none"
                             @input="onQueryInput($event.target.value)"
                         />
@@ -628,7 +634,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                         :icon="isKmlMasterVisible ? 'fa7-solid:eye' : 'fa7-solid:eye-slash'"
                         class="text-xs"
                     ></iconify-icon>
-                    {{ isKmlMasterVisible ? 'KML/KMZ Visível' : 'KML/KMZ Oculto' }}
+                    {{ isKmlMasterVisible ? t('map.kmlVisible') : t('map.kmlHidden') }}
                 </button>
 
                 <button
@@ -640,7 +646,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                             'border-zinc-800/80 bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800': !isTerrainEnabled,
                         },
                     ]"
-                    title="Alternar relevo 3D"
+                    :title="t('map.toggleTerrain')"
                     @click="toggleTerrain"
                 >
                     <iconify-icon icon="fa7-solid:mountain" class="text-xs"></iconify-icon>
@@ -650,18 +656,20 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                 <button
                     type="button"
                     class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-semibold text-zinc-300 shadow-xl backdrop-blur-xl transition hover:bg-zinc-800"
-                    title="Resetar visão do globo"
+                    :title="t('map.resetGlobe')"
                     @click="resetGlobeView"
                 >
                     <iconify-icon icon="fa7-solid:globe" class="text-xs"></iconify-icon>
                 </button>
+
+                <LanguageSwitcher />
 
                 <Link
                     href="/cadastro"
                     class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-3 py-1.5 text-xs font-semibold text-zinc-100 shadow-xl backdrop-blur-xl transition hover:border-emerald-500/50 hover:bg-zinc-800"
                 >
                     <iconify-icon icon="fa7-solid:folder-plus" class="text-xs text-emerald-400"></iconify-icon>
-                    Gerenciar KML/KMZ
+                    {{ t('map.manageLayers') }}
                 </Link>
             </div>
         </header>
@@ -674,7 +682,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
             <div class="flex items-center justify-between border-b border-zinc-800/80 px-3.5 py-2.5">
                 <div class="flex items-center gap-2">
                     <iconify-icon icon="fa7-solid:folder-tree" class="text-xs text-emerald-400"></iconify-icon>
-                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">Lugares & Camadas</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-zinc-200">{{ t('map.sidebarTitle') }}</span>
                 </div>
                 <div class="flex items-center gap-1">
                     <button
@@ -682,14 +690,14 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                         class="rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 hover:bg-zinc-800 hover:text-emerald-300"
                         @click="toggleAllLayers(true)"
                     >
-                        Todos
+                        {{ t('map.selectAll') }}
                     </button>
                     <button
                         type="button"
                         class="rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
                         @click="toggleAllLayers(false)"
                     >
-                        Nenhum
+                        {{ t('map.selectNone') }}
                     </button>
                 </div>
             </div>
@@ -707,13 +715,13 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                     class="flex flex-col items-center justify-center px-4 py-10 text-center"
                 >
                     <iconify-icon icon="fa7-solid:map-location-dot" class="text-2xl text-zinc-600"></iconify-icon>
-                    <p class="mt-2 text-xs font-medium text-zinc-400">Nenhum arquivo KML ou KMZ cadastrado.</p>
+                    <p class="mt-2 text-xs font-medium text-zinc-400">{{ t('map.emptyTitle') }}</p>
                     <Link
                         href="/cadastro"
                         class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
                     >
                         <iconify-icon icon="fa7-solid:upload" class="text-xs"></iconify-icon>
-                        Enviar KML / KMZ
+                        {{ t('map.uploadBtn') }}
                     </Link>
                 </div>
 
@@ -796,7 +804,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                     <button
                         type="button"
                         class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-zinc-400 opacity-70 transition hover:bg-zinc-700/70 hover:text-emerald-300 group-hover:opacity-100"
-                        title="Dar zoom neste item"
+                        :title="t('map.zoomToItem')"
                         @click.stop="zoomToLayer(layer)"
                     >
                         <iconify-icon icon="fa7-solid:crosshairs" class="text-[11px]"></iconify-icon>
@@ -819,7 +827,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                         @click="zoomToLayer(selectedLayer)"
                     >
                         <iconify-icon icon="fa7-solid:crosshairs" class="text-[10px]"></iconify-icon>
-                        Zoom
+                        {{ t('map.zoomBtn') }}
                     </button>
                 </div>
             </div>

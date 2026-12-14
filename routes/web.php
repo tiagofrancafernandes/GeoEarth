@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\GeoFolderController;
 use App\Http\Controllers\GeoLayerController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MapController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [MapController::class, 'index'])->name('map.index');
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 Route::get('/cadastro', [GeoLayerController::class, 'index'])->name('layers.index');
 

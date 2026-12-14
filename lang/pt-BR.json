@@ -1,0 +1,11 @@
+{
+    "Folder created successfully.": "Pasta criada com sucesso.",
+    "Folder updated successfully.": "Pasta atualizada com sucesso.",
+    "Folder deleted successfully.": "Pasta removida com sucesso.",
+    "A folder cannot be its own parent.": "Uma pasta não pode ser pai dela mesma.",
+    "The file \":name\" must be a .kml or .kmz file.": "O arquivo \":name\" deve ser .kml ou .kmz.",
+    "KML/KMZ file uploaded successfully.": "Arquivo KML/KMZ enviado com sucesso.",
+    ":count KML/KMZ files uploaded successfully.": ":count arquivos KML/KMZ enviados com sucesso.",
+    "Layer updated successfully.": "Camada atualizada com sucesso.",
+    "Layer deleted successfully.": "Camada removida com sucesso."
+}

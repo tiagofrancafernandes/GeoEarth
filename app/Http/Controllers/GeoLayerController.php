@@ -49,7 +49,7 @@ class GeoLayerController extends Controller
 
             if (! in_array($extension, ['kml', 'kmz'], true)) {
                 throw ValidationException::withMessages([
-                    'files' => "O arquivo \"{$file->getClientOriginalName()}\" deve ser .kml ou .kmz.",
+                    'files' => __('The file ":name" must be a .kml or .kmz file.', ['name' => $file->getClientOriginalName()]),
                 ]);
             }
 
@@ -72,8 +72,8 @@ class GeoLayerController extends Controller
 
         $count = count($uploadedFiles);
         $message = $count === 1
-            ? 'Arquivo KML/KMZ enviado com sucesso.'
-            : "{$count} arquivos KML/KMZ enviados com sucesso.";
+            ? __('KML/KMZ file uploaded successfully.')
+            : __(':count KML/KMZ files uploaded successfully.', ['count' => $count]);
 
         return back()->with('success', $message);
     }
@@ -90,7 +90,7 @@ class GeoLayerController extends Controller
 
         $layer->update($validated);
 
-        return back()->with('success', 'Camada atualizada com sucesso.');
+        return back()->with('success', __('Layer updated successfully.'));
     }
 
     public function toggleVisibility(GeoLayer $layer): RedirectResponse
@@ -110,7 +110,7 @@ class GeoLayerController extends Controller
 
         $layer->delete();
 
-        return back()->with('success', 'Camada removida com sucesso.');
+        return back()->with('success', __('Layer deleted successfully.'));
     }
 
     public function file(GeoLayer $layer): StreamedResponse

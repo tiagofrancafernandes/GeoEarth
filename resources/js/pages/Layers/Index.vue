@@ -1,6 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
+import { useI18n } from '../../composables/useI18n';
+
+const { t } = useI18n();
 
 const props = defineProps({
     folders: {
@@ -39,7 +43,7 @@ function submitFolder() {
 }
 
 function deleteFolder(folder) {
-    if (!confirm(`Excluir a pasta "${folder.name}"? Os arquivos internos ficarão sem pasta.`)) {
+    if (!confirm(t('layers.confirmDeleteFolder', { name: folder.name }))) {
         return;
     }
     router.delete(`/folders/${folder.id}`, { preserveScroll: true });
@@ -135,7 +139,7 @@ function toggleLayer(layer) {
 }
 
 function deleteLayer(layer) {
-    if (!confirm(`Remover o arquivo "${layer.name}"?`)) {
+    if (!confirm(t('layers.confirmDeleteLayer', { name: layer.name }))) {
         return;
     }
     router.delete(`/layers/${layer.id}`, { preserveScroll: true });
@@ -170,7 +174,7 @@ function formatBytes(bytes) {
 </script>
 
 <template>
-    <Head title="Cadastro de KML/KMZ e Pastas" />
+    <Head :title="t('layers.headTitle')" />
 
     <div class="min-h-screen bg-zinc-950 text-zinc-100">
         <!-- Top Header -->
@@ -183,20 +187,23 @@ function formatBytes(bytes) {
                         <iconify-icon icon="fa7-solid:folder-tree" class="text-base"></iconify-icon>
                     </div>
                     <div>
-                        <h1 class="text-sm font-bold text-white">Gerenciador de Camadas KML / KMZ</h1>
+                        <h1 class="text-sm font-bold text-white">{{ t('layers.headerTitle') }}</h1>
                         <p class="text-[11px] text-zinc-400">
-                            Cadastre arquivos, organize em pastas e controle a visualização no mapa
+                            {{ t('layers.headerSubtitle') }}
                         </p>
                     </div>
                 </div>
 
-                <Link
-                    href="/"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:bg-emerald-500 active:scale-[0.98]"
-                >
-                    <iconify-icon icon="fa7-solid:earth-americas" class="text-xs"></iconify-icon>
-                    Abrir Mapa 3D
-                </Link>
+                <div class="flex items-center gap-2">
+                    <LanguageSwitcher />
+                    <Link
+                        href="/"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:bg-emerald-500 active:scale-[0.98]"
+                    >
+                        <iconify-icon icon="fa7-solid:earth-americas" class="text-xs"></iconify-icon>
+                        {{ t('layers.openMap') }}
+                    </Link>
+                </div>
             </div>
         </header>
 
@@ -228,7 +235,7 @@ function formatBytes(bytes) {
                                 class="text-sm text-emerald-400"
                             ></iconify-icon>
                             <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">
-                                Upload de KML / KMZ
+                                {{ t('layers.uploadSection') }}
                             </h2>
                         </div>
 
@@ -252,14 +259,10 @@ function formatBytes(bytes) {
                                     class="text-2xl text-emerald-400"
                                 ></iconify-icon>
                                 <p class="mt-2 text-xs font-medium text-zinc-200">
-                                    Arraste arquivos
-                                    <span class="text-emerald-400">.kml</span>
-                                    ou
-                                    <span class="text-amber-300">.kmz</span>
-                                    aqui
+                                    {{ t('layers.dropzoneTitle') }}
                                 </p>
                                 <p class="mt-0.5 text-[11px] text-zinc-500">
-                                    ou clique para selecionar (múltiplos arquivos permitidos)
+                                    {{ t('layers.dropzoneSubtitle') }}
                                 </p>
                                 <input
                                     ref="fileInputRef"
@@ -295,13 +298,13 @@ function formatBytes(bytes) {
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div>
                                     <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                                        Pasta de Agrupamento
+                                        {{ t('layers.folderLabel') }}
                                     </label>
                                     <select
                                         v-model="uploadForm.folder_id"
                                         class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                                     >
-                                        <option value="">Sem pasta (Raiz)</option>
+                                        <option value="">{{ t('layers.rootOption') }}</option>
                                         <option v-for="folder in folders" :key="folder.id" :value="String(folder.id)">
                                             {{ folder.name }}
                                         </option>
@@ -309,7 +312,9 @@ function formatBytes(bytes) {
                                 </div>
 
                                 <div>
-                                    <label class="mb-1 block text-[11px] font-medium text-zinc-400">Cor no Mapa</label>
+                                    <label class="mb-1 block text-[11px] font-medium text-zinc-400">
+                                        {{ t('layers.colorLabel') }}
+                                    </label>
                                     <div class="flex items-center gap-1.5 pt-1">
                                         <button
                                             v-for="preset in colorPresets"
@@ -331,24 +336,24 @@ function formatBytes(bytes) {
 
                             <div v-if="uploadForm.files.length <= 1">
                                 <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                                    Nome de Exibição (opcional)
+                                    {{ t('layers.displayNameLabel') }}
                                 </label>
                                 <input
                                     v-model="uploadForm.name"
                                     type="text"
-                                    placeholder="Usa o nome do arquivo se vazio"
+                                    :placeholder="t('layers.displayNamePlaceholder')"
                                     class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                                 />
                             </div>
 
                             <div>
                                 <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                                    Descrição (opcional)
+                                    {{ t('layers.descriptionLabel') }}
                                 </label>
                                 <textarea
                                     v-model="uploadForm.description"
                                     rows="2"
-                                    placeholder="Observações sobre esta camada..."
+                                    :placeholder="t('layers.descriptionPlaceholder')"
                                     class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                                 ></textarea>
                             </div>
@@ -360,7 +365,7 @@ function formatBytes(bytes) {
                                         type="checkbox"
                                         class="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 text-emerald-500 focus:ring-emerald-500/50"
                                     />
-                                    Visível ao abrir mapa
+                                    {{ t('layers.visibleOnStart') }}
                                 </label>
 
                                 <button
@@ -373,7 +378,7 @@ function formatBytes(bytes) {
                                         :class="{ 'animate-spin': uploadForm.processing }"
                                         class="text-xs"
                                     ></iconify-icon>
-                                    Enviar Arquivo(s)
+                                    {{ t('layers.submitUpload') }}
                                 </button>
                             </div>
                         </form>
@@ -394,16 +399,16 @@ function formatBytes(bytes) {
                                     v-model="folderForm.name"
                                     type="text"
                                     required
-                                    placeholder="Nome da pasta..."
+                                    :placeholder="t('layers.folderNamePlaceholder')"
                                     class="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                                 />
                                 <select
                                     v-model="folderForm.parent_id"
                                     class="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                                 >
-                                    <option value="">Pasta raiz</option>
+                                    <option value="">{{ t('layers.parentRootOption') }}</option>
                                     <option v-for="folder in folders" :key="folder.id" :value="String(folder.id)">
-                                        Dentro de: {{ folder.name }}
+                                        {{ t('layers.parentInsidePrefix', { name: folder.name }) }}
                                     </option>
                                 </select>
                             </div>
@@ -432,7 +437,7 @@ function formatBytes(bytes) {
                                     class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-700 disabled:opacity-50"
                                 >
                                     <iconify-icon icon="fa7-solid:plus" class="text-[11px]"></iconify-icon>
-                                    Criar Pasta
+                                    {{ t('layers.createFolder') }}
                                 </button>
                             </div>
                         </form>
@@ -455,20 +460,20 @@ function formatBytes(bytes) {
                                         v-if="folder.parent_id"
                                         class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400"
                                     >
-                                        Subpasta
+                                        {{ t('layers.subfolderBadge') }}
                                     </span>
                                 </div>
                                 <button
                                     type="button"
                                     class="rounded p-1 text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-400"
-                                    title="Excluir pasta"
+                                    :title="t('layers.deleteFolderTooltip')"
                                     @click="deleteFolder(folder)"
                                 >
                                     <iconify-icon icon="fa7-solid:trash" class="text-[11px]"></iconify-icon>
                                 </button>
                             </div>
                             <p v-if="folders.length === 0" class="py-2 text-center text-[11px] text-zinc-500">
-                                Nenhuma pasta criada ainda.
+                                {{ t('layers.noFolders') }}
                             </p>
                         </div>
                     </section>
@@ -486,7 +491,7 @@ function formatBytes(bytes) {
                                     class="text-sm text-emerald-400"
                                 ></iconify-icon>
                                 <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">
-                                    Arquivos Cadastrados ({{ filteredLayers.length }})
+                                    {{ t('layers.registeredTitle', { count: filteredLayers.length }) }}
                                 </h2>
                             </div>
 
@@ -495,8 +500,8 @@ function formatBytes(bytes) {
                                     v-model="filterFolderId"
                                     class="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                                 >
-                                    <option value="all">Todas as pastas</option>
-                                    <option value="none">Sem pasta (Raiz)</option>
+                                    <option value="all">{{ t('layers.allFolders') }}</option>
+                                    <option value="none">{{ t('layers.rootOption') }}</option>
                                     <option
                                         v-for="folder in folders"
                                         :key="`filter-${folder.id}`"
@@ -509,7 +514,7 @@ function formatBytes(bytes) {
                                 <input
                                     v-model="searchText"
                                     type="text"
-                                    placeholder="Filtrar por nome..."
+                                    :placeholder="t('layers.filterPlaceholder')"
                                     class="w-40 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                                 />
                             </div>
@@ -577,8 +582,8 @@ function formatBytes(bytes) {
                                         ]"
                                         :title="
                                             layer.is_visible
-                                                ? 'Clique para ocultar no mapa'
-                                                : 'Clique para visualizar no mapa'
+                                                ? t('layers.toggleToHide')
+                                                : t('layers.toggleToShow')
                                         "
                                         @click="toggleLayer(layer)"
                                     >
@@ -586,22 +591,22 @@ function formatBytes(bytes) {
                                             :icon="layer.is_visible ? 'fa7-solid:toggle-on' : 'fa7-solid:toggle-off'"
                                             class="text-sm"
                                         ></iconify-icon>
-                                        {{ layer.is_visible ? 'Visível' : 'Oculto' }}
+                                        {{ layer.is_visible ? t('layers.visibleStatus') : t('layers.hiddenStatus') }}
                                     </button>
 
                                     <Link
                                         :href="`/?focus=${layer.id}`"
                                         class="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 transition hover:border-emerald-500/40 hover:text-emerald-300"
-                                        title="Abrir no Mapa e dar zoom"
+                                        :title="t('layers.zoomOnMapTooltip')"
                                     >
                                         <iconify-icon icon="fa7-solid:crosshairs" class="text-[11px]"></iconify-icon>
-                                        Zoom no Mapa
+                                        {{ t('layers.zoomOnMap') }}
                                     </Link>
 
                                     <button
                                         type="button"
                                         class="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-200"
-                                        title="Editar camada"
+                                        :title="t('layers.editLayerTooltip')"
                                         @click="startEdit(layer)"
                                     >
                                         <iconify-icon icon="fa7-solid:pen" class="text-xs"></iconify-icon>
@@ -610,7 +615,7 @@ function formatBytes(bytes) {
                                     <button
                                         type="button"
                                         class="rounded-lg p-1.5 text-zinc-400 transition hover:bg-rose-500/10 hover:text-rose-400"
-                                        title="Excluir camada"
+                                        :title="t('layers.deleteLayerTooltip')"
                                         @click="deleteLayer(layer)"
                                     >
                                         <iconify-icon icon="fa7-solid:trash" class="text-xs"></iconify-icon>
@@ -623,7 +628,7 @@ function formatBytes(bytes) {
                                     icon="fa7-solid:folder-open"
                                     class="text-3xl text-zinc-700"
                                 ></iconify-icon>
-                                <p class="mt-2 text-xs text-zinc-400">Nenhum arquivo KML/KMZ encontrado.</p>
+                                <p class="mt-2 text-xs text-zinc-400">{{ t('layers.noLayersFound') }}</p>
                             </div>
                         </div>
                     </section>
@@ -638,7 +643,7 @@ function formatBytes(bytes) {
         >
             <div class="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-white">Editar Camada</h3>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-white">{{ t('layers.editModalTitle') }}</h3>
                     <button type="button" class="text-zinc-400 hover:text-zinc-200" @click="editingLayer = null">
                         <iconify-icon icon="fa7-solid:xmark" class="text-sm"></iconify-icon>
                     </button>
@@ -646,7 +651,7 @@ function formatBytes(bytes) {
 
                 <form class="mt-4 space-y-3" @submit.prevent="saveEdit">
                     <div>
-                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">Nome</label>
+                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">{{ t('layers.nameLabel') }}</label>
                         <input
                             v-model="editForm.name"
                             type="text"
@@ -656,12 +661,12 @@ function formatBytes(bytes) {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">Pasta</label>
+                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">{{ t('layers.folderField') }}</label>
                         <select
                             v-model="editForm.folder_id"
                             class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                         >
-                            <option value="">Sem pasta (Raiz)</option>
+                            <option value="">{{ t('layers.rootOption') }}</option>
                             <option v-for="folder in folders" :key="`edit-f-${folder.id}`" :value="String(folder.id)">
                                 {{ folder.name }}
                             </option>
@@ -669,7 +674,7 @@ function formatBytes(bytes) {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">Descrição</label>
+                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">{{ t('layers.descriptionLabel') }}</label>
                         <textarea
                             v-model="editForm.description"
                             rows="2"
@@ -678,7 +683,7 @@ function formatBytes(bytes) {
                     </div>
 
                     <div>
-                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">Cor no Mapa</label>
+                        <label class="mb-1 block text-[11px] font-medium text-zinc-400">{{ t('layers.colorLabel') }}</label>
                         <div class="flex items-center gap-1.5">
                             <button
                                 v-for="preset in colorPresets"
@@ -703,14 +708,14 @@ function formatBytes(bytes) {
                             class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
                             @click="editingLayer = null"
                         >
-                            Cancelar
+                            {{ t('layers.cancel') }}
                         </button>
                         <button
                             type="submit"
                             :disabled="editForm.processing"
                             class="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
                         >
-                            Salvar Alterações
+                            {{ t('layers.saveChanges') }}
                         </button>
                     </div>
                 </form>

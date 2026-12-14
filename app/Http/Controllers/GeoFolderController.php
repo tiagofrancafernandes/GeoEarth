@@ -22,7 +22,7 @@ class GeoFolderController extends Controller
             'color' => $validated['color'] ?? '#10b981',
         ]);
 
-        return back()->with('success', 'Pasta criada com sucesso.');
+        return back()->with('success', __('Folder created successfully.'));
     }
 
     public function update(Request $request, GeoFolder $folder): RedirectResponse
@@ -35,18 +35,18 @@ class GeoFolderController extends Controller
         ]);
 
         if (isset($validated['parent_id']) && (int) $validated['parent_id'] === $folder->id) {
-            return back()->with('error', 'Uma pasta não pode ser pai dela mesma.');
+            return back()->with('error', __('A folder cannot be its own parent.'));
         }
 
         $folder->update($validated);
 
-        return back()->with('success', 'Pasta atualizada com sucesso.');
+        return back()->with('success', __('Folder updated successfully.'));
     }
 
     public function destroy(GeoFolder $folder): RedirectResponse
     {
         $folder->delete();
 
-        return back()->with('success', 'Pasta removida com sucesso.');
+        return back()->with('success', __('Folder deleted successfully.'));
     }
 }

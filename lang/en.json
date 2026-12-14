@@ -1,0 +1,11 @@
+{
+    "Folder created successfully.": "Folder created successfully.",
+    "Folder updated successfully.": "Folder updated successfully.",
+    "Folder deleted successfully.": "Folder deleted successfully.",
+    "A folder cannot be its own parent.": "A folder cannot be its own parent.",
+    "The file \":name\" must be a .kml or .kmz file.": "The file \":name\" must be a .kml or .kmz file.",
+    "KML/KMZ file uploaded successfully.": "KML/KMZ file uploaded successfully.",
+    ":count KML/KMZ files uploaded successfully.": ":count KML/KMZ files uploaded successfully.",
+    "Layer updated successfully.": "Layer updated successfully.",
+    "Layer deleted successfully.": "Layer deleted successfully."
+}

@@ -1,5 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { useI18n } from '../composables/useI18n';
+
+const { t } = useI18n();
 
 const props = defineProps({
     node: {
@@ -83,7 +86,7 @@ function handleToggleFolder() {
                             folderState === 'none' || folderState === 'empty',
                     },
                 ]"
-                :title="folderState === 'all' ? 'Ocultar pasta' : 'Mostrar pasta'"
+                :title="folderState === 'all' ? t('map.hideFolder') : t('map.showFolder')"
                 @click="handleToggleFolder"
             >
                 <iconify-icon v-if="folderState === 'all'" icon="fa7-solid:check" class="text-[9px]"></iconify-icon>
@@ -150,7 +153,7 @@ function handleToggleFolder() {
                             ),
                         },
                     ]"
-                    :title="visibleLayerIds.has(layer.id) ? 'Ocultar no mapa' : 'Mostrar no mapa'"
+                    :title="visibleLayerIds.has(layer.id) ? t('map.hideOnMap') : t('map.showOnMap')"
                     @click.stop="emit('toggle-layer', layer.id)"
                 >
                     <iconify-icon
@@ -168,7 +171,7 @@ function handleToggleFolder() {
                 <button
                     type="button"
                     class="min-w-0 flex-1 truncate text-left font-medium"
-                    :title="`Selecionar e dar zoom em ${layer.name}`"
+                    :title="t('map.zoomToItem')"
                     @click="emit('zoom-layer', layer)"
                 >
                     {{ layer.name }}
@@ -195,7 +198,7 @@ function handleToggleFolder() {
                 <button
                     type="button"
                     class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-zinc-400 opacity-70 transition hover:bg-zinc-700/70 hover:text-emerald-300 group-hover:opacity-100"
-                    title="Dar zoom neste item"
+                    :title="t('map.zoomToItem')"
                     @click.stop="emit('zoom-layer', layer)"
                 >
                     <iconify-icon icon="fa7-solid:crosshairs" class="text-[11px]"></iconify-icon>

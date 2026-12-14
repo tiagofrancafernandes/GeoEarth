@@ -37,6 +37,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'locale' => fn () => app()->getLocale(),
             'mapbox' => [
                 'token' => config('services.mapbox.token'),
             ],

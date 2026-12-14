@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 
-export function useMapboxSearch(getToken) {
+export function useMapboxSearch(getToken, getLanguage = () => 'en') {
     const query = ref('');
     const results = ref([]);
     const isSearching = ref(false);
@@ -39,7 +39,7 @@ export function useMapboxSearch(getToken) {
     async function executeSearch(term) {
         const token = typeof getToken === 'function' ? getToken() : getToken;
         if (!token) {
-            searchError.value = 'Chave da API Mapbox não configurada.';
+            searchError.value = 'Mapbox API key not configured.';
             return;
         }
 
@@ -48,10 +48,11 @@ export function useMapboxSearch(getToken) {
         isSearching.value = true;
 
         try {
+            const lang = typeof getLanguage === 'function' ? getLanguage() : getLanguage;
             const params = new URLSearchParams({
                 q: term,
                 access_token: token,
-                language: 'pt',
+                language: lang || 'en',
                 limit: '6',
             });
 
