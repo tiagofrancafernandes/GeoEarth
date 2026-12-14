@@ -46,6 +46,7 @@ class GeoLayerController extends Controller
 
         foreach ($uploadedFiles as $file) {
             $extension = strtolower($file->getClientOriginalExtension());
+
             if (! in_array($extension, ['kml', 'kmz'], true)) {
                 throw ValidationException::withMessages([
                     'files' => "O arquivo \"{$file->getClientOriginalName()}\" deve ser .kml ou .kmz.",

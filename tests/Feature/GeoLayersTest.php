@@ -14,14 +14,15 @@ class GeoLayersTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_map_page_renders_with_mapbox_config(): void
+    public function testMapPageRendersWithMapboxConfig(): void
     {
         config(['services.mapbox.token' => 'pk.test-token']);
 
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(
+            fn (Assert $page) => $page
             ->component('Map/Index')
             ->where('mapbox.token', 'pk.test-token')
             ->has('folders')
@@ -29,19 +30,20 @@ class GeoLayersTest extends TestCase
         );
     }
 
-    public function test_layers_management_page_renders(): void
+    public function testLayersManagementPageRenders(): void
     {
         $response = $this->get('/cadastro');
 
         $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page
+        $response->assertInertia(
+            fn (Assert $page) => $page
             ->component('Layers/Index')
             ->has('folders')
             ->has('layers')
         );
     }
 
-    public function test_can_create_nested_folders_and_delete_folder(): void
+    public function testCanCreateNestedFoldersAndDeleteFolder(): void
     {
         $this->post('/folders', [
             'name' => 'Projetos',
@@ -63,7 +65,7 @@ class GeoLayersTest extends TestCase
         $this->assertDatabaseCount('geo_folders', 0);
     }
 
-    public function test_can_upload_toggle_update_download_and_delete_kml_and_kmz(): void
+    public function testCanUploadToggleUpdateDownloadAndDeleteKmlAndKmz(): void
     {
         Storage::fake('local');
 
@@ -111,7 +113,7 @@ class GeoLayersTest extends TestCase
         Storage::disk('local')->assertMissing($path);
     }
 
-    public function test_rejects_invalid_file_extensions(): void
+    public function testRejectsInvalidFileExtensions(): void
     {
         Storage::fake('local');
 
