@@ -1,58 +1,79 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# GeoEarth — Explorador KML & KMZ com Mapbox 3D
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicação web construída com **Laravel**, **Inertia.js**, **Vue 3**, **Tailwind CSS** e **Mapbox GL JS** para cadastro, organização em pastas e visualização interativa de arquivos **KML** e **KMZ** em um globo 3D estilo Google Earth.
 
-## About Laravel
+## Funcionalidades
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Globo 3D estilo Google Earth (`/`)**
+  - Projeção em globo 3D (`projection: 'globe'`) com atmosfera (`fog`) e relevo 3D (`mapbox-dem`) alternável.
+  - Seletor de estilos de mapa: **Satélite + Ruas**, **Satélite Puro**, **Mapa Urbano** e **Modo Escuro**.
+  - **Pesquisa de locais** integrada à API **Mapbox Geocoding v6**, com autocomplete, marcador e voo suave (`flyTo` / `fitBounds`).
+  - **Árvore de Pastas e Camadas**: marque ou desmarque pastas inteiras ou arquivos individuais para mostrar/ocultar no mapa.
+  - **Seleção com Zoom**: clique em qualquer item KML/KMZ (ou no botão de alvo) para enquadrar automaticamente a geometria no mapa.
+  - **Botão Toggler**: alterne rapidamente a exibição de todas as camadas KML/KMZ no mapa.
+  - **Inspeção de feições**: clique em polígonos, linhas ou pontos carregados no mapa para visualizar nome, descrição e camada de origem.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Gerenciador de Pastas e Arquivos KML/KMZ (`/cadastro`)**
+  - Criação e exclusão de pastas com suporte a subpastas e cores personalizadas.
+  - Upload múltiplo (arrastar e soltar ou seletor) de arquivos `.kml` e `.kmz` com definição de pasta, cor, descrição e visibilidade inicial.
+  - **Botão Toggler** por camada para ativar/desativar a visualização no mapa.
+  - Edição de metadados (nome, descrição, pasta e cor) e atalho **Zoom no Mapa** (`/?focus=<id>`).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Stack Utilizada
 
-## Learning Laravel
+- **Backend**: PHP 8.3+, Laravel 13, Inertia Laravel, SQLite (padrão)
+- **Frontend**: Vue 3 (`<script setup>`), Inertia.js, Tailwind CSS v4, Iconify (`iconify-icon`)
+- **Mapas & Geoprocessamento**: `mapbox-gl`, `jszip` (descompactação de `.kmz`), `@tmcw/togeojson` (conversão KML para GeoJSON)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Configuração e Instalação
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. **Instale as dependências**:
+   ```bash
+   composer install
+   npm install
+   ```
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+2. **Configure o ambiente**:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-## Agentic Development
+3. **Configure a chave da API do Mapbox**:
+   Adicione seu token público do Mapbox no arquivo `.env`:
+   ```env
+   MAPBOX_API_KEY=pk.seu_token_mapbox_aqui
+   ```
+   A chave é lida por `config/services.php` em `services.mapbox.token` e compartilhada com o frontend via `HandleInertiaRequests`.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+4. **Execute as migrations e compile os assets**:
+   ```bash
+   php artisan migrate
+   npm run build
+   ```
+
+5. **Inicie o servidor de desenvolvimento**:
+   ```bash
+   composer run dev
+   ```
+   Ou separadamente:
+   ```bash
+   php artisan serve
+   npm run dev
+   ```
+
+## Principais Rotas
+
+- `GET /` — Explorador Globo 3D (aceita `?focus={id}` para abrir já dando zoom em uma camada).
+- `GET /cadastro` — Gerenciador de pastas e upload/listagem de arquivos KML e KMZ.
+- `POST /folders`, `PATCH /folders/{folder}`, `DELETE /folders/{folder}` — CRUD de pastas.
+- `POST /layers`, `PATCH /layers/{layer}`, `PATCH /layers/{layer}/toggle`, `DELETE /layers/{layer}` — Upload, atualização, toggle de visibilidade e exclusão de camadas.
+- `GET /layers/{layer}/file` — Entrega do arquivo `.kml` ou `.kmz` armazenado para leitura no navegador.
+
+## Testes
+
+Execute a suíte de testes automatizados com:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test
 ```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

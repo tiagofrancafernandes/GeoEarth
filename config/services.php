@@ -33,4 +33,8 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+
+    'mapbox' => [
+        'token' => env('MAPBOX_API_KEY'),
+    ],
 ];
