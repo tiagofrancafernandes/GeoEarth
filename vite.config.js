@@ -31,6 +31,7 @@ export default defineConfig({
         }),
         tailwindcss(),
         VueDevTools({
+            appendTo: 'resources/js/app.js',
             componentInspector: true,
             launchEditor: process.env.LAUNCH_EDITOR ?? "code",
         }),

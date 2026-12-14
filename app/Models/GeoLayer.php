@@ -17,6 +17,7 @@ class GeoLayer extends Model
         'file_size',
         'color',
         'is_visible',
+        'show_on_home',
         'sort_order',
     ];
 
@@ -24,6 +25,7 @@ class GeoLayer extends Model
     {
         return [
             'is_visible' => 'boolean',
+            'show_on_home' => 'boolean',
             'file_size' => 'integer',
             'sort_order' => 'integer',
         ];

@@ -5,6 +5,7 @@ import mapboxgl from 'mapbox-gl';
 import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import LayerTreeNode from '../../Components/LayerTreeNode.vue';
 import { useI18n } from '../../composables/useI18n';
+import { useDragDropTree } from '../../composables/useDragDropTree';
 import { useLayerTree } from '../../composables/useLayerTree';
 import { useMapboxSearch } from '../../composables/useMapboxSearch';
 import { fetchAndParseLayer } from '../../utils/kmlParser';
@@ -47,7 +48,46 @@ const parsedCache = new Map();
 
 const foldersRef = computed(() => props.folders);
 const layersRef = computed(() => props.layers);
-const { folderTree, rootLayers } = useLayerTree(foldersRef, layersRef);
+const sidebarFilterQuery = ref('');
+const sidebarFilterFolderId = ref('all');
+
+const { folderTree, rootLayers } = useLayerTree(foldersRef, layersRef, {
+    query: sidebarFilterQuery,
+    folderId: sidebarFilterFolderId,
+});
+
+const {
+    dragItem,
+    startDrag,
+    endDrag,
+    dropIntoFolder,
+    dropOnFolderEdge,
+    dropOnLayer,
+    dropToRoot,
+} = useDragDropTree(foldersRef, layersRef);
+
+const rootLayerDropTarget = ref(null);
+const isRootDropOver = ref(false);
+
+function onRootLayerDragOver(event, layer) {
+    if (!dragItem.value || dragItem.value.type !== 'layer' || dragItem.value.id === layer.id) {
+        return;
+    }
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const position = event.clientY - rect.top < rect.height / 2 ? 'before' : 'after';
+    rootLayerDropTarget.value = { id: layer.id, position };
+}
+
+function onRootLayerDrop(event, layer) {
+    event.preventDefault();
+    const pos = rootLayerDropTarget.value?.position || 'after';
+    rootLayerDropTarget.value = null;
+    if (!dragItem.value || dragItem.value.type !== 'layer' || dragItem.value.id === layer.id) {
+        return;
+    }
+    dropOnLayer(layer, pos);
+}
 
 const selectedLayer = computed(() => props.layers.find((l) => l.id === selectedLayerId.value) || null);
 
@@ -501,9 +541,9 @@ onBeforeUnmount(() => {
                     <code class="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-emerald-300">.env</code>
                     :
                 </p>
-                <pre class="mt-3 rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-emerald-400">
-MAPBOX_API_KEY=pk.eyJ1...</pre
-                >
+                <pre
+                    class="mt-3 rounded-lg border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-emerald-400"
+                >MAPBOX_API_KEY=pk.eyJ1...</pre>
                 <p class="mt-3 text-[11px] text-zinc-400">
                     {{ t('map.missingKeyFooter') }}
                     <code class="font-mono text-zinc-300">config/services.php</code>
@@ -709,14 +749,67 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                 {{ layerError }}
             </div>
 
+            <!-- Sidebar Filter Bar -->
+            <div class="space-y-1.5 border-b border-zinc-800/80 bg-zinc-950/40 px-2.5 py-2">
+                <div class="flex items-center rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 focus-within:border-emerald-500/60 focus-within:ring-1 focus-within:ring-emerald-500/40">
+                    <iconify-icon icon="fa7-solid:filter" class="mr-1.5 text-[10px] text-zinc-500"></iconify-icon>
+                    <input
+                        v-model="sidebarFilterQuery"
+                        type="text"
+                        :placeholder="t('map.filterPlaceholder')"
+                        class="w-full bg-transparent text-[11px] text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                    />
+                    <button
+                        v-if="sidebarFilterQuery"
+                        type="button"
+                        class="ml-1 text-zinc-500 hover:text-zinc-200"
+                        @click="sidebarFilterQuery = ''"
+                    >
+                        <iconify-icon icon="fa7-solid:xmark" class="text-[10px]"></iconify-icon>
+                    </button>
+                </div>
+
+                <select
+                    v-model="sidebarFilterFolderId"
+                    class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-300 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+                >
+                    <option value="all">{{ t('map.filterAllFolders') }}</option>
+                    <option value="none">{{ t('map.filterRootOnly') }}</option>
+                    <option v-for="folder in folders" :key="`sidebar-filter-${folder.id}`" :value="String(folder.id)">
+                        {{ folder.name }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- Drop to Root Zone (shown while dragging) -->
+            <div
+                v-if="dragItem"
+                class="mx-2 mt-2 flex items-center justify-center gap-1.5 rounded-lg border border-dashed px-2.5 py-2 text-[11px] font-medium transition-colors"
+                :class="[
+                    {
+                        'border-emerald-400 bg-emerald-500/20 text-emerald-200': isRootDropOver,
+                        'border-zinc-700 bg-zinc-950/60 text-zinc-400': !isRootDropOver,
+                    },
+                ]"
+                @dragover.prevent="isRootDropOver = true"
+                @dragleave="isRootDropOver = false"
+                @drop.prevent="isRootDropOver = false; dropToRoot()"
+            >
+                <iconify-icon icon="fa7-solid:arrow-up-from-bracket" class="text-[10px]"></iconify-icon>
+                {{ t('map.dropToRoot') }}
+            </div>
+
             <div class="flex-1 space-y-1 overflow-y-auto p-2">
                 <div
                     v-if="folderTree.length === 0 && rootLayers.length === 0"
                     class="flex flex-col items-center justify-center px-4 py-10 text-center"
                 >
                     <iconify-icon icon="fa7-solid:map-location-dot" class="text-2xl text-zinc-600"></iconify-icon>
-                    <p class="mt-2 text-xs font-medium text-zinc-400">{{ t('map.emptyTitle') }}</p>
+                    <p class="mt-2 text-xs font-medium text-zinc-400">
+                        {{ (sidebarFilterQuery || sidebarFilterFolderId !== 'all') ? t('map.emptyFilter') : t('map.emptyTitle') }}
+                    </p>
                     <Link
+                        v-if="!sidebarFilterQuery && sidebarFilterFolderId === 'all'"
                         href="/cadastro"
                         class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
                     >
@@ -733,24 +826,45 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                     :visible-layer-ids="visibleLayerIds"
                     :selected-layer-id="selectedLayerId"
                     :loading-layer-ids="loadingLayerIds"
+                    :drag-item="dragItem"
                     @toggle-layer="toggleLayerVisibility"
                     @toggle-folder="toggleFolderVisibility"
                     @zoom-layer="zoomToLayer"
+                    @drag-start="startDrag"
+                    @drag-end="endDrag"
+                    @drop-into-folder="dropIntoFolder"
+                    @drop-folder-edge="dropOnFolderEdge"
+                    @drop-on-layer="dropOnLayer"
                 />
 
                 <!-- Root (ungrouped) layers -->
                 <div
                     v-for="layer in rootLayers"
                     :key="`root-layer-${layer.id}`"
-                    class="group flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs transition-colors duration-150"
+                    draggable="true"
+                    class="group flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs transition-all duration-150"
                     :class="[
                         {
                             'bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-500/30':
                                 selectedLayerId === layer.id,
                             'text-zinc-300 hover:bg-zinc-800/60': selectedLayerId !== layer.id,
+                            'border-t-2 border-emerald-400':
+                                rootLayerDropTarget?.id === layer.id && rootLayerDropTarget?.position === 'before',
+                            'border-b-2 border-emerald-400':
+                                rootLayerDropTarget?.id === layer.id && rootLayerDropTarget?.position === 'after',
+                            'opacity-50': dragItem?.type === 'layer' && dragItem?.id === layer.id,
                         },
                     ]"
+                    @dragstart.stop="startDrag({ type: 'layer', id: layer.id, folder_id: null }, $event)"
+                    @dragend="endDrag"
+                    @dragover.stop="onRootLayerDragOver($event, layer)"
+                    @dragleave="rootLayerDropTarget = null"
+                    @drop.stop="onRootLayerDrop($event, layer)"
                 >
+                    <iconify-icon
+                        icon="fa7-solid:grip-vertical"
+                        class="shrink-0 cursor-grab text-[10px] text-zinc-600 opacity-0 transition group-hover:opacity-100"
+                    ></iconify-icon>
                     <button
                         type="button"
                         class="flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors"

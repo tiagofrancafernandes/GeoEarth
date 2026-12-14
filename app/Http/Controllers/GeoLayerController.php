@@ -6,6 +6,7 @@ use App\Models\GeoFolder;
 use App\Models\GeoLayer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -39,6 +40,7 @@ class GeoLayerController extends Controller
             'description' => ['nullable', 'string', 'max:1000'],
             'color' => ['nullable', 'string', 'max:32'],
             'is_visible' => ['sometimes', 'boolean'],
+            'show_on_home' => ['sometimes', 'boolean'],
         ]);
 
         $uploadedFiles = $request->file('files', []);
@@ -67,6 +69,7 @@ class GeoLayerController extends Controller
                 'file_size' => $file->getSize() ?: 0,
                 'color' => $validated['color'] ?? '#10b981',
                 'is_visible' => $validated['is_visible'] ?? true,
+                'show_on_home' => $validated['show_on_home'] ?? true,
             ]);
         }
 
@@ -86,6 +89,7 @@ class GeoLayerController extends Controller
             'folder_id' => ['nullable', 'integer', 'exists:geo_folders,id'],
             'color' => ['nullable', 'string', 'max:32'],
             'is_visible' => ['sometimes', 'boolean'],
+            'show_on_home' => ['sometimes', 'boolean'],
         ]);
 
         $layer->update($validated);
@@ -98,6 +102,53 @@ class GeoLayerController extends Controller
         $layer->update([
             'is_visible' => ! $layer->is_visible,
         ]);
+
+        return back();
+    }
+
+    public function bulkToggle(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'exists:geo_layers,id'],
+            'is_visible' => ['required', 'boolean'],
+        ]);
+
+        GeoLayer::query()
+            ->whereIn('id', $validated['ids'])
+            ->update(['is_visible' => $validated['is_visible']]);
+
+        return back();
+    }
+
+    public function toggleHome(GeoLayer $layer): RedirectResponse
+    {
+        $layer->update([
+            'show_on_home' => ! $layer->show_on_home,
+        ]);
+
+        return back();
+    }
+
+    public function reorder(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.id' => ['required', 'integer', 'exists:geo_layers,id'],
+            'items.*.folder_id' => ['nullable', 'integer', 'exists:geo_folders,id'],
+            'items.*.sort_order' => ['required', 'integer', 'min:0'],
+        ]);
+
+        DB::transaction(function () use ($validated): void {
+            foreach ($validated['items'] as $item) {
+                GeoLayer::query()
+                    ->where('id', $item['id'])
+                    ->update([
+                        'folder_id' => $item['folder_id'],
+                        'sort_order' => $item['sort_order'],
+                    ]);
+            }
+        });
 
         return back();
     }

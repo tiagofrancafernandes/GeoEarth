@@ -61,6 +61,15 @@ class GeoLayersTest extends TestCase
         $child = GeoFolder::where('name', 'Fazendas')->firstOrFail();
         $this->assertSame($parent->id, $child->parent_id);
 
+        // Update folder name and color
+        $this->patch("/folders/{$parent->id}", [
+            'name' => 'Projetos Atualizados',
+            'color' => '#a855f7',
+        ])->assertRedirect();
+
+        $this->assertSame('Projetos Atualizados', $parent->fresh()->name);
+        $this->assertSame('#a855f7', $parent->fresh()->color);
+
         $this->delete("/folders/{$parent->id}")->assertRedirect();
         $this->assertDatabaseCount('geo_folders', 0);
     }
@@ -125,5 +134,164 @@ class GeoLayersTest extends TestCase
 
         $response->assertSessionHasErrors('files');
         $this->assertDatabaseCount('geo_layers', 0);
+    }
+
+    public function test_can_reorder_and_nest_folders_and_prevents_cycles(): void
+    {
+        $folderA = GeoFolder::create(['name' => 'A', 'sort_order' => 0]);
+        $folderB = GeoFolder::create(['name' => 'B', 'sort_order' => 1]);
+
+        // Move folderB inside folderA
+        $this->post('/folders/reorder', [
+            'items' => [
+                ['id' => $folderB->id, 'parent_id' => $folderA->id, 'sort_order' => 0],
+            ],
+        ])->assertRedirect();
+
+        $this->assertSame($folderA->id, $folderB->fresh()->parent_id);
+
+        // Attempt cycle: move folderA inside folderB (which is now child of A)
+        $this->post('/folders/reorder', [
+            'items' => [
+                ['id' => $folderA->id, 'parent_id' => $folderB->id, 'sort_order' => 0],
+            ],
+        ])->assertSessionHas('error');
+
+        $this->assertNull($folderA->fresh()->parent_id);
+    }
+
+    public function test_can_reorder_and_move_layers_between_folders_and_root(): void
+    {
+        $folder = GeoFolder::create(['name' => 'Destino', 'sort_order' => 0]);
+        $layer1 = GeoLayer::create([
+            'name' => 'L1',
+            'file_name' => 'l1.kml',
+            'file_path' => 'geo-layers/l1.kml',
+            'file_type' => 'kml',
+            'sort_order' => 0,
+        ]);
+        $layer2 = GeoLayer::create([
+            'name' => 'L2',
+            'file_name' => 'l2.kml',
+            'file_path' => 'geo-layers/l2.kml',
+            'file_type' => 'kml',
+            'sort_order' => 1,
+        ]);
+
+        // Move layer1 into folder and reorder
+        $this->post('/layers/reorder', [
+            'items' => [
+                ['id' => $layer1->id, 'folder_id' => $folder->id, 'sort_order' => 0],
+                ['id' => $layer2->id, 'folder_id' => null, 'sort_order' => 0],
+            ],
+        ])->assertRedirect();
+
+        $this->assertSame($folder->id, $layer1->fresh()->folder_id);
+        $this->assertNull($layer2->fresh()->folder_id);
+
+        // Move layer1 back out to root
+        $this->post('/layers/reorder', [
+            'items' => [
+                ['id' => $layer2->id, 'folder_id' => null, 'sort_order' => 0],
+                ['id' => $layer1->id, 'folder_id' => null, 'sort_order' => 1],
+            ],
+        ])->assertRedirect();
+
+        $this->assertNull($layer1->fresh()->folder_id);
+        $this->assertSame(1, $layer1->fresh()->sort_order);
+    }
+
+    public function test_can_toggle_show_on_home_independently_of_map_visibility(): void
+    {
+        $layer = GeoLayer::create([
+            'name' => 'Obsoleto',
+            'file_name' => 'obsoleto.kml',
+            'file_path' => 'geo-layers/obsoleto.kml',
+            'file_type' => 'kml',
+            'is_visible' => true,
+            'show_on_home' => true,
+        ]);
+
+        // Visible on home initially
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->has('layers', 1));
+
+        // Toggle off from home
+        $this->patch("/layers/{$layer->id}/toggle-home")->assertRedirect();
+        $this->assertFalse($layer->fresh()->show_on_home);
+        $this->assertTrue($layer->fresh()->is_visible);
+
+        // Excluded from home, still present on /cadastro
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->has('layers', 0));
+        $this->get('/cadastro')->assertInertia(fn (Assert $page) => $page->has('layers', 1));
+    }
+
+    public function test_can_toggle_folder_show_on_home_and_hides_nested_items(): void
+    {
+        $parent = GeoFolder::create(['name' => 'Pasta Pai', 'show_on_home' => true]);
+        $child = GeoFolder::create(['name' => 'Subpasta', 'parent_id' => $parent->id, 'show_on_home' => true]);
+        GeoLayer::create([
+            'folder_id' => $child->id,
+            'name' => 'Camada Interna',
+            'file_name' => 'interna.kml',
+            'file_path' => 'geo-layers/interna.kml',
+            'file_type' => 'kml',
+            'is_visible' => true,
+            'show_on_home' => true,
+        ]);
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->has('folders', 2)
+            ->has('layers', 1)
+        );
+
+        // Hide parent folder from home
+        $this->patch("/folders/{$parent->id}/toggle-home")->assertRedirect();
+        $this->assertFalse($parent->fresh()->show_on_home);
+
+        // Both parent, child, and inner layer are hidden from home, but still present on /cadastro
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->has('folders', 0)
+            ->has('layers', 0)
+        );
+        $this->get('/cadastro')->assertInertia(fn (Assert $page) => $page
+            ->has('folders', 2)
+            ->has('layers', 1)
+        );
+    }
+
+    public function test_can_bulk_toggle_folder_layers_visibility(): void
+    {
+        $l1 = GeoLayer::create([
+            'name' => 'L1',
+            'file_name' => 'l1.kml',
+            'file_path' => 'geo-layers/l1.kml',
+            'file_type' => 'kml',
+            'is_visible' => true,
+        ]);
+        $l2 = GeoLayer::create([
+            'name' => 'L2',
+            'file_name' => 'l2.kml',
+            'file_path' => 'geo-layers/l2.kml',
+            'file_type' => 'kml',
+            'is_visible' => false,
+        ]);
+
+        // Partial -> mark all
+        $this->patch('/layers/bulk-toggle', [
+            'ids' => [$l1->id, $l2->id],
+            'is_visible' => true,
+        ])->assertRedirect();
+
+        $this->assertTrue($l1->fresh()->is_visible);
+        $this->assertTrue($l2->fresh()->is_visible);
+
+        // All marked -> unmark all
+        $this->patch('/layers/bulk-toggle', [
+            'ids' => [$l1->id, $l2->id],
+            'is_visible' => false,
+        ])->assertRedirect();
+
+        $this->assertFalse($l1->fresh()->is_visible);
+        $this->assertFalse($l2->fresh()->is_visible);
     }
 }

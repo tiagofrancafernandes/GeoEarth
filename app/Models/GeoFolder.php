@@ -14,12 +14,14 @@ class GeoFolder extends Model
         'color',
         'sort_order',
         'is_expanded',
+        'show_on_home',
     ];
 
     protected function casts(): array
     {
         return [
             'is_expanded' => 'boolean',
+            'show_on_home' => 'boolean',
             'sort_order' => 'integer',
         ];
     }

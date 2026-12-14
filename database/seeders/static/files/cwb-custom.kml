@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ex="http://earth.google.com/kml/ext">
+<Document id="document">
+	<ex:extension>base64;CooBCoEBCn8KAggBEnkKdwokCiAKAwjQDxoHCNLtZRD_ASEAAAAAAADwPykAAAAAAAAAABgAEg8KCAitgO8HEP8BEKAfGAAaGgoHCP___wcQQBIICK2A7wcQ_wEYoB8gACgAIgkIARIFCP___wcqFwgBEggI____BxD_ARkAAAAAAADwPyAAEgQIARAA</ex:extension>
+	<name>Untitled map project</name>
+	<gx:CascadingStyle kml:id="__managed_style_0BB591A4E343AB85DF39_normal">
+		<ex:extension>base64;EgIYAQ</ex:extension>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>3.2</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_0BB591A4E343AB85DF39_highlight">
+		<ex:extension>base64;EgIYAQ</ex:extension>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>4.8</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_0BB591A4E343AB85DF39">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_0BB591A4E343AB85DF39_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_0BB591A4E343AB85DF39_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Placemark id="03B7C372DB43AB85DF34">
+		<name>Passeio Publico</name>
+		<LookAt>
+			<longitude>-49.26755616577925</longitude>
+			<latitude>-25.42517314667724</latitude>
+			<altitude>900.0566638994745</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>34.99999999158371</gx:fovy>
+			<range>1310.905457894696</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0BB591A4E343AB85DF39</styleUrl>
+		<Point>
+			<coordinates>-49.26741072286154,-25.42508042438982,900.0566011965989</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark id="070F62E00E43AB868D8B">
+		<name>CWB - Passeio Publico</name>
+		<LookAt>
+			<longitude>-49.26758245506172</longitude>
+			<latitude>-25.42517928133252</latitude>
+			<altitude>900.0565287892352</altitude>
+			<heading>0.8370637785017804</heading>
+			<tilt>1.11915338135425</tilt>
+			<gx:fovy>34.99999999158371</gx:fovy>
+			<range>1307.381813819229</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0BB591A4E343AB85DF39</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						-49.26863312157771,-25.42640432065429,0 -49.26595186231328,-25.42703132406429,0 -49.26538056818673,-25.42710177216315,0 -49.26526456013966,-25.42684225321159,0 -49.2661168045538,-25.42479015982987,0 -49.26666459438553,-25.42440454456307,0 -49.26754164031147,-25.42371300506602,0 -49.26798423347812,-25.42352811696977,0 -49.26827481768605,-25.42367413539933,0 -49.26852292552439,-25.42390593921736,0 -49.26875392401458,-25.42417637756584,0 -49.26884803540545,-25.42446999801762,0 -49.26863312157771,-25.42640432065429,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+</Document>
+</kml>
