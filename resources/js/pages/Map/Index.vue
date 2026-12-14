@@ -4,6 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import mapboxgl from 'mapbox-gl';
 import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import LayerTreeNode from '../../Components/LayerTreeNode.vue';
+import ProfileMenu from '../../Components/ProfileMenu.vue';
 import WorkspaceSwitcher from '../../Components/WorkspaceSwitcher.vue';
 import { useI18n } from '../../composables/useI18n';
 import { useDragDropTree } from '../../composables/useDragDropTree';
@@ -29,10 +30,8 @@ const props = defineProps({
 const page = usePage();
 const mapboxToken = computed(() => page.props.mapbox?.token || '');
 const authUser = computed(() => page.props.auth?.user);
-const canManageUsers = computed(
-    () =>
-        (authUser.value?.roles || []).includes('super-admin') ||
-        (authUser.value?.permissions || []).includes('users.manage')
+const canManageUsers = computed(() =>
+    (authUser.value?.roles || []).includes('super-admin')
 );
 
 function logout() {
@@ -644,7 +643,15 @@ onMounted(() => {
 
 watch(
     () => props.layers,
-    () => {
+    (newLayers, oldLayers) => {
+        if (Array.isArray(oldLayers)) {
+            for (const old of oldLayers) {
+                removeLayerFromMap(old.id);
+            }
+        }
+        selectedLayerId.value = null;
+        visibleLayerIds.value = new Set((newLayers || []).filter((l) => l.is_visible).map((l) => l.id));
+        syncUrlState();
         if (isMapReady.value) {
             syncAllLayers();
         }
@@ -705,66 +712,68 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
 
         <!-- Top Floating HUD -->
         <header
-            class="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 p-3"
+            class="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-1.5 p-2.5 xl:flex-nowrap"
         >
             <!-- Left: Brand + Sidebar Toggle + Search -->
-            <div class="pointer-events-auto flex flex-wrap items-center gap-2">
-                <div
-                    class="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-3 py-1.5 shadow-xl backdrop-blur-xl md:min-w-56"
+            <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+                <Link
+                    href="/"
+                    class="flex items-center gap-1.5 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-2.5 py-1.5 shadow-xl backdrop-blur-xl"
                 >
-                    <div class="flex items-center justify-justify-between gap-1">
-                        <iconify-icon icon="fa7-solid:earth-americas" class="text-base text-emerald-400"></iconify-icon>
-                        <span class="text-xs font-bold tracking-wide text-white">GeoEarth</span>
-                    </div>
-                    <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                    <iconify-icon icon="fa7-solid:earth-americas" class="text-base text-emerald-400"></iconify-icon>
+                    <span class="text-xs font-bold tracking-wide text-white">GeoEarth</span>
+                    <span class="hidden rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 xl:inline">
                         KML/KMZ
                     </span>
-                </div>
+                </Link>
 
                 <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold shadow-xl backdrop-blur-xl transition-all duration-150 active:scale-[0.98]"
+                    class="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold shadow-xl backdrop-blur-xl transition-all duration-150 active:scale-[0.98]"
                     :class="[
                         {
                             'border-emerald-500/40 bg-emerald-500/15 text-emerald-200': isSidebarOpen,
                             'border-zinc-800/80 bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800': !isSidebarOpen,
                         },
                     ]"
+                    :title="t('map.placesCount', { count: layers.length })"
                     @click="isSidebarOpen = !isSidebarOpen"
                 >
                     <iconify-icon icon="fa7-solid:layer-group" class="text-xs"></iconify-icon>
-                    {{ t('map.placesCount', { count: layers.length }) }}
+                    <span class="hidden sm:inline">{{ t('map.placesCount', { count: layers.length }) }}</span>
                 </button>
 
                 <!-- Mapbox Place Search -->
-                <div class="relative w-64 sm:w-80">
+                <div class="relative w-44 shrink-0 sm:w-56 xl:w-64 2xl:w-72">
                     <div
-                        class="flex items-center rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-2.5 py-1.5 shadow-xl backdrop-blur-xl focus-within:border-emerald-500/60 focus-within:ring-1 focus-within:ring-emerald-500/40"
+                        class="flex h-8 items-center rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-2.5 shadow-xl backdrop-blur-xl focus-within:border-emerald-500/60 focus-within:ring-1 focus-within:ring-emerald-500/40"
                     >
                         <iconify-icon
                             icon="fa7-solid:magnifying-glass"
-                            class="mr-2 text-xs text-zinc-400"
+                            class="mr-2 shrink-0 text-xs text-zinc-400"
                         ></iconify-icon>
                         <input
                             :value="searchQuery"
                             type="text"
                             :placeholder="t('map.searchPlaceholder')"
-                            class="w-full bg-transparent text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                            class="min-w-0 flex-1 bg-transparent text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none"
                             @input="onQueryInput($event.target.value)"
                         />
-                        <iconify-icon
-                            v-if="isSearching"
-                            icon="fa7-solid:spinner"
-                            class="ml-1.5 animate-spin text-xs text-emerald-400"
-                        ></iconify-icon>
-                        <button
-                            v-else-if="searchQuery"
-                            type="button"
-                            class="ml-1.5 text-zinc-400 hover:text-zinc-200"
-                            @click="clearSearch"
-                        >
-                            <iconify-icon icon="fa7-solid:xmark" class="text-xs"></iconify-icon>
-                        </button>
+                        <span class="ml-1.5 flex h-4 w-4 shrink-0 items-center justify-center">
+                            <iconify-icon
+                                v-if="isSearching"
+                                icon="fa7-solid:spinner"
+                                class="animate-spin text-xs text-emerald-400"
+                            ></iconify-icon>
+                            <button
+                                v-else-if="searchQuery"
+                                type="button"
+                                class="flex h-4 w-4 items-center justify-center text-zinc-400 hover:text-zinc-200"
+                                @click="clearSearch"
+                            >
+                                <iconify-icon icon="fa7-solid:xmark" class="text-xs"></iconify-icon>
+                            </button>
+                        </span>
                     </div>
 
                     <!-- Search Results Dropdown -->
@@ -798,11 +807,11 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
             </div>
 
             <!-- Right: Master KML/KMZ Toggler + Terrain + Cadastro Link -->
-            <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+            <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
                 <!-- Toggler to view/hide KML & KMZ -->
                 <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold shadow-xl backdrop-blur-xl transition-all duration-150 active:scale-[0.98]"
+                    class="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold shadow-xl backdrop-blur-xl transition-all duration-150 active:scale-[0.98]"
                     :class="[
                         {
                             'border-emerald-500/50 bg-emerald-600/90 text-white hover:bg-emerald-500':
@@ -810,13 +819,16 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                             'border-zinc-700 bg-zinc-900/90 text-zinc-300 hover:bg-zinc-800': !isKmlMasterVisible,
                         },
                     ]"
+                    :title="isKmlMasterVisible ? t('map.kmlVisible') : t('map.kmlHidden')"
                     @click="toggleMasterKml"
                 >
                     <iconify-icon
                         :icon="isKmlMasterVisible ? 'fa7-solid:eye' : 'fa7-solid:eye-slash'"
                         class="text-xs"
                     ></iconify-icon>
-                    {{ isKmlMasterVisible ? t('map.kmlVisible') : t('map.kmlHidden') }}
+                    <span class="hidden 2xl:inline">
+                        {{ isKmlMasterVisible ? t('map.kmlVisible') : t('map.kmlHidden') }}
+                    </span>
                 </button>
 
                 <button
@@ -846,34 +858,16 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
 
                 <LanguageSwitcher />
 
-                <WorkspaceSwitcher />
-
-                <Link
-                    v-if="canManageUsers"
-                    href="/users"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 shadow-xl backdrop-blur-xl transition hover:bg-zinc-800"
-                    title="Users & Permissions"
-                >
-                    <iconify-icon icon="fa7-solid:users-gear" class="text-xs text-sky-400"></iconify-icon>
-                </Link>
-
                 <Link
                     href="/layer-config"
-                    class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-3 py-1.5 text-xs font-semibold text-zinc-100 shadow-xl backdrop-blur-xl transition hover:border-emerald-500/50 hover:bg-zinc-800"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-semibold text-zinc-100 shadow-xl backdrop-blur-xl transition hover:border-emerald-500/50 hover:bg-zinc-800"
+                    :title="t('map.manageLayers')"
                 >
                     <iconify-icon icon="fa7-solid:folder-plus" class="text-xs text-emerald-400"></iconify-icon>
-                    {{ t('map.manageLayers') }}
+                    <span class="hidden xl:inline">{{ t('map.manageLayers') }}</span>
                 </Link>
 
-                <button
-                    v-if="authUser"
-                    type="button"
-                    class="inline-flex items-center gap-1 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-semibold text-zinc-400 shadow-xl backdrop-blur-xl transition hover:bg-zinc-800 hover:text-rose-300"
-                    title="Logout"
-                    @click="logout"
-                >
-                    <iconify-icon icon="fa7-solid:right-from-bracket" class="text-xs"></iconify-icon>
-                </button>
+                <ProfileMenu v-if="authUser" />
                 <Link
                     v-else
                     href="/login"
@@ -888,7 +882,7 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
         <!-- Left Collapsible Sidebar (Lugares & Pastas) -->
         <aside
             v-if="isSidebarOpen"
-            class="absolute bottom-4 left-3 top-16 z-20 flex w-80 flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/90 shadow-2xl backdrop-blur-xl"
+            class="absolute bottom-4 left-3 top-24 z-20 flex w-80 flex-col overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/90 shadow-2xl backdrop-blur-xl"
         >
             <div class="flex items-center justify-between border-b border-zinc-800/80 px-3.5 py-2.5">
                 <div class="flex items-center gap-2">
@@ -912,6 +906,14 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                     >
                         {{ t('map.selectNone') }}
                     </button>
+                    <button
+                        type="button"
+                        class="ml-1 flex h-5 w-5 items-center justify-center rounded text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+                        title="Ocultar painel"
+                        @click="isSidebarOpen = false"
+                    >
+                        <iconify-icon icon="fa7-solid:xmark" class="text-[11px]"></iconify-icon>
+                    </button>
                 </div>
             </div>
 
@@ -920,6 +922,11 @@ MAPBOX_API_KEY=pk.eyJ1...</pre
                 class="border-b border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300"
             >
                 {{ layerError }}
+            </div>
+
+            <!-- Workspace Switcher (when logged in) -->
+            <div v-if="authUser" class="border-b border-zinc-800/80 bg-zinc-950/60 px-2.5 py-2">
+                <WorkspaceSwitcher class="w-full justify-between" />
             </div>
 
             <!-- Sidebar Filter Bar -->

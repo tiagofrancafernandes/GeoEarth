@@ -3,7 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import { useI18n } from '../../composables/useI18n';
 
-const { locale } = useI18n();
+const { t } = useI18n();
 
 const form = useForm({
     email: '',
@@ -22,37 +22,26 @@ function submit() {
 </script>
 
 <template>
-    <Head :title="locale === 'pt-BR' ? 'Entrar' : 'Sign In'" />
+    <Head :title="t('auth.login.headTitle')" />
 
     <div class="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-4 py-8 text-zinc-100">
         <div class="mb-4 flex w-full max-w-md items-center justify-between">
-            <Link
-                href="/"
-                class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-emerald-300"
-            >
+            <Link href="/" class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-emerald-300">
                 <iconify-icon icon="fa7-solid:arrow-left" class="text-[11px]"></iconify-icon>
-                {{ locale === 'pt-BR' ? 'Voltar ao Mapa' : 'Back to Map' }}
+                {{ t('auth.login.backToMap') }}
             </Link>
             <LanguageSwitcher />
         </div>
 
-        <div
-            class="w-full max-w-md rounded-2xl border border-zinc-800/80 bg-zinc-900/80 p-6 shadow-2xl backdrop-blur-xl"
-        >
+        <div class="w-full max-w-md rounded-2xl border border-zinc-800/80 bg-zinc-900/80 p-6 shadow-2xl backdrop-blur-xl">
             <div class="flex items-center gap-2.5">
-                <div
-                    class="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                >
+                <div class="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
                     <iconify-icon icon="fa7-solid:earth-americas" class="text-lg"></iconify-icon>
                 </div>
                 <div>
                     <h1 class="text-sm font-bold text-white">GeoEarth</h1>
                     <p class="text-[11px] text-zinc-400">
-                        {{
-                            locale === 'pt-BR'
-                                ? 'Acesse seu workspace para gerenciar camadas'
-                                : 'Sign in to manage your workspace layers'
-                        }}
+                        {{ t('auth.login.subtitle') }}
                     </p>
                 </div>
             </div>
@@ -61,7 +50,7 @@ function submit() {
             <div class="mt-5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3.5">
                 <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
                     <iconify-icon icon="fa7-solid:flask" class="text-xs"></iconify-icon>
-                    {{ locale === 'pt-BR' ? 'Acessos Demo (preenchimento rápido)' : 'Demo Accounts (quick fill)' }}
+                    {{ t('auth.login.demoTitle') }}
                 </div>
                 <div class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
@@ -98,7 +87,7 @@ function submit() {
 
                 <div>
                     <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                        {{ locale === 'pt-BR' ? 'Senha' : 'Password' }}
+                        {{ t('auth.login.passwordLabel') }}
                     </label>
                     <input
                         v-model="form.password"
@@ -115,7 +104,7 @@ function submit() {
                         type="checkbox"
                         class="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 text-emerald-500 focus:ring-emerald-500/50"
                     />
-                    {{ locale === 'pt-BR' ? 'Manter conectado' : 'Remember me' }}
+                    {{ t('auth.login.rememberMe') }}
                 </label>
 
                 <button
@@ -123,14 +112,14 @@ function submit() {
                     :disabled="form.processing"
                     class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
                 >
-                    {{ locale === 'pt-BR' ? 'Entrar' : 'Sign In' }}
+                    {{ t('auth.login.submitBtn') }}
                 </button>
             </form>
 
             <p class="mt-5 text-center text-xs text-zinc-400">
-                {{ locale === 'pt-BR' ? 'Não tem conta?' : "Don't have an account?" }}
+                {{ t('auth.login.noAccount') }}
                 <Link href="/register" class="font-semibold text-emerald-400 hover:text-emerald-300">
-                    {{ locale === 'pt-BR' ? 'Criar conta' : 'Register' }}
+                    {{ t('auth.login.registerLink') }}
                 </Link>
             </p>
         </div>

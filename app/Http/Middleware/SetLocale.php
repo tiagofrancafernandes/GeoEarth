@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SetLocale
 {
-    public const SUPPORTED_LOCALES = ['en', 'pt-BR'];
+    public const SUPPORTED_LOCALES = ['en', 'pt_BR', 'pt-BR'];
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -28,8 +28,12 @@ class SetLocale
         foreach ($request->getLanguages() as $lang) {
             $normalized = strtolower(str_replace('_', '-', $lang));
 
+            if (in_array(strtolower($normalized), ['pt', 'pt-br', 'pt_br'])) {
+                return 'pt_BR';
+            }
+
             if (str_starts_with($normalized, 'pt')) {
-                return 'pt-BR';
+                return 'pt_BR';
             }
 
             if (str_starts_with($normalized, 'en')) {

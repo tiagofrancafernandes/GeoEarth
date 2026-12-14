@@ -5,6 +5,7 @@ use App\Http\Controllers\GeoFolderController;
 use App\Http\Controllers\GeoLayerController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MapController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureWorkspaceSelected;
@@ -23,6 +24,7 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
     // Workspaces
     Route::get('/workspaces', [WorkspaceController::class, 'index'])->name('workspaces.index');
@@ -33,10 +35,12 @@ Route::middleware('auth')->group(function () {
     Route::delete('/workspaces/{workspace}/members/{user}', [WorkspaceController::class, 'removeMember'])->name('workspaces.members.remove');
     Route::post('/workspaces/{workspace}/transfer-ownership', [WorkspaceController::class, 'transferOwnership'])->name('workspaces.transfer-ownership');
 
-    // User & Permission Management
-    Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
-    Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
-    Route::patch('/users/{user}/permissions', [UserManagementController::class, 'updatePermissions'])->name('users.permissions.update');
+    // User & Permission Management (super-admin only)
+    Route::middleware('role:super-admin')->group(function () {
+        Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::patch('/users/{user}/permissions', [UserManagementController::class, 'updatePermissions'])->name('users.permissions.update');
+    });
 
     // Layer Config & Folders/Layers (requires selected workspace)
     Route::middleware(EnsureWorkspaceSelected::class)->group(function () {

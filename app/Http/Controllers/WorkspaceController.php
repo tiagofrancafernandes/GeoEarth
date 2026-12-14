@@ -70,6 +70,19 @@ class WorkspaceController extends Controller
 
         $request->session()->put(WorkspaceContext::SESSION_KEY, $workspace->id);
 
+        $previous = url()->previous();
+        $parsed = parse_url($previous);
+        if (! empty($parsed['query'])) {
+            parse_str($parsed['query'], $query);
+            if (array_key_exists('workspace', $query)) {
+                $query['workspace'] = $workspace->slug;
+                $targetUrl = ($parsed['path'] ?? '/') . '?' . http_build_query($query);
+
+                return redirect($targetUrl)
+                    ->with('success', __('Switched workspace to :name.', ['name' => $workspace->name]));
+            }
+        }
+
         return back()->with('success', __('Switched workspace to :name.', ['name' => $workspace->name]));
     }
 

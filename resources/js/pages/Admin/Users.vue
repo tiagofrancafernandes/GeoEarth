@@ -1,8 +1,7 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
-import WorkspaceSwitcher from '../../Components/WorkspaceSwitcher.vue';
+import { Head, useForm } from '@inertiajs/vue3';
+import AdminLayout from '../../Layouts/AdminLayout.vue';
 import { useI18n } from '../../composables/useI18n';
 
 const props = defineProps({
@@ -20,7 +19,7 @@ const props = defineProps({
     },
 });
 
-const { locale } = useI18n();
+const { t } = useI18n();
 
 const createForm = useForm({
     name: '',
@@ -70,62 +69,24 @@ function toggleArrayItem(arr, item) {
 </script>
 
 <template>
-    <Head :title="locale === 'pt-BR' ? 'Usuários & Permissões' : 'Users & Permissions'" />
+    <Head :title="t('admin.users.headTitle')" />
 
-    <div class="min-h-screen bg-zinc-950 text-zinc-100">
-        <header class="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-xl">
-            <div class="mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-                <div class="flex items-center gap-3">
-                    <div
-                        class="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                    >
-                        <iconify-icon icon="fa7-solid:users-gear" class="text-base"></iconify-icon>
-                    </div>
-                    <div>
-                        <h1 class="text-sm font-bold text-white">
-                            {{ locale === 'pt-BR' ? 'Usuários & Permissões (Spatie)' : 'Users & Permissions (Spatie)' }}
-                        </h1>
-                        <p class="text-[11px] text-zinc-400">
-                            {{
-                                locale === 'pt-BR'
-                                    ? 'Cadastro de usuários, papéis e permissões granulares'
-                                    : 'User registration, roles, and granular permissions'
-                            }}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <WorkspaceSwitcher />
-                    <LanguageSwitcher />
-                    <Link
-                        href="/layer-config"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
-                    >
-                        Layer Config
-                    </Link>
-                    <Link
-                        href="/"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
-                    >
-                        {{ locale === 'pt-BR' ? 'Mapa 3D' : '3D Map' }}
-                    </Link>
-                </div>
-            </div>
-        </header>
-
-        <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <AdminLayout
+        :title="t('admin.users.title')"
+        :subtitle="t('admin.users.subtitle')"
+        icon="fa7-solid:users-gear"
+    >
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <!-- Left: Create User -->
                 <section class="rounded-2xl border border-zinc-800/80 bg-zinc-900/70 p-5 shadow-xl lg:col-span-5">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">
-                        {{ locale === 'pt-BR' ? 'Cadastrar Usuário' : 'Create User' }}
+                        {{ t('admin.users.createTitle') }}
                     </h2>
 
                     <form class="mt-4 space-y-3" @submit.prevent="createUser">
                         <div>
                             <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                                {{ locale === 'pt-BR' ? 'Nome' : 'Name' }}
+                                {{ t('admin.users.nameLabel') }}
                             </label>
                             <input
                                 v-model="createForm.name"
@@ -148,7 +109,7 @@ function toggleArrayItem(arr, item) {
                         </div>
                         <div>
                             <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                                {{ locale === 'pt-BR' ? 'Senha' : 'Password' }}
+                                {{ t('admin.users.passwordLabel') }}
                             </label>
                             <input
                                 v-model="createForm.password"
@@ -160,7 +121,7 @@ function toggleArrayItem(arr, item) {
 
                         <div>
                             <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                                {{ locale === 'pt-BR' ? 'Papéis (Roles)' : 'Roles' }}
+                                {{ t('admin.users.rolesLabel') }}
                             </label>
                             <div class="flex flex-wrap gap-2">
                                 <label
@@ -183,7 +144,7 @@ function toggleArrayItem(arr, item) {
                             :disabled="createForm.processing"
                             class="w-full rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                         >
-                            {{ locale === 'pt-BR' ? 'Cadastrar Usuário' : 'Create User' }}
+                            {{ t('admin.users.createBtn') }}
                         </button>
                     </form>
                 </section>
@@ -192,7 +153,7 @@ function toggleArrayItem(arr, item) {
                 <section class="rounded-2xl border border-zinc-800/80 bg-zinc-900/70 shadow-xl lg:col-span-7">
                     <div class="border-b border-zinc-800/80 px-5 py-4">
                         <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">
-                            {{ locale === 'pt-BR' ? 'Usuários Cadastrados' : 'Registered Users' }} ({{ users.length }})
+                            {{ t('admin.users.registeredTitle', { count: users.length }) }}
                         </h2>
                     </div>
 
@@ -228,13 +189,12 @@ function toggleArrayItem(arr, item) {
                                 class="rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:border-emerald-500/40 hover:text-emerald-300"
                                 @click="openEdit(u)"
                             >
-                                {{ locale === 'pt-BR' ? 'Permissões' : 'Permissions' }}
+                                {{ t('admin.users.permissionsBtn') }}
                             </button>
                         </div>
                     </div>
                 </section>
             </div>
-        </main>
 
         <!-- Edit Permissions Modal -->
         <div
@@ -245,7 +205,7 @@ function toggleArrayItem(arr, item) {
                 <div class="flex items-center justify-between">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-white">
                         {{ editingUser.name }} —
-                        {{ locale === 'pt-BR' ? 'Papéis e Permissões' : 'Roles & Permissions' }}
+                        {{ t('admin.users.rolesAndPermissions') }}
                     </h3>
                     <button type="button" class="text-zinc-400 hover:text-zinc-200" @click="editingUser = null">
                         <iconify-icon icon="fa7-solid:xmark" class="text-sm"></iconify-icon>
@@ -273,7 +233,7 @@ function toggleArrayItem(arr, item) {
 
                     <div>
                         <label class="mb-1.5 block text-[11px] font-semibold uppercase text-zinc-400">
-                            {{ locale === 'pt-BR' ? 'Permissões Diretas' : 'Direct Permissions' }}
+                            {{ t('admin.users.directPermissions') }}
                         </label>
                         <div class="grid max-h-56 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
                             <label
@@ -297,18 +257,18 @@ function toggleArrayItem(arr, item) {
                             class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
                             @click="editingUser = null"
                         >
-                            {{ locale === 'pt-BR' ? 'Cancelar' : 'Cancel' }}
+                            {{ t('admin.users.cancel') }}
                         </button>
                         <button
                             type="submit"
                             :disabled="permForm.processing"
                             class="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
                         >
-                            {{ locale === 'pt-BR' ? 'Salvar' : 'Save' }}
+                            {{ t('admin.users.save') }}
                         </button>
                     </div>
                 </form>
             </div>
         </div>
-    </div>
+    </AdminLayout>
 </template>

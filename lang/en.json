@@ -11,5 +11,6 @@
     "Layer deleted successfully.": "Layer deleted successfully.",
     "Sign in to access workspace \":workspace\".": "Sign in to access workspace \":workspace\".",
     "Workspace \":workspace\" was not found.": "Workspace \":workspace\" was not found.",
-    "You do not have permission to access workspace \":name\".": "You do not have permission to access workspace \":name\"."
+    "You do not have permission to access workspace \":name\".": "You do not have permission to access workspace \":name\".",
+    "Password updated successfully.": "Password updated successfully."
 }

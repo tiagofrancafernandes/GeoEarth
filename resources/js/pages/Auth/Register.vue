@@ -3,7 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import { useI18n } from '../../composables/useI18n';
 
-const { locale } = useI18n();
+const { t } = useI18n();
 
 const form = useForm({
     name: '',
@@ -19,38 +19,29 @@ function submit() {
 </script>
 
 <template>
-    <Head :title="locale === 'pt-BR' ? 'Criar Conta' : 'Register'" />
+    <Head :title="t('auth.register.headTitle')" />
 
     <div class="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-4 py-8 text-zinc-100">
         <div class="mb-4 flex w-full max-w-md items-center justify-between">
-            <Link
-                href="/login"
-                class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-emerald-300"
-            >
+            <Link href="/login" class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-emerald-300">
                 <iconify-icon icon="fa7-solid:arrow-left" class="text-[11px]"></iconify-icon>
-                {{ locale === 'pt-BR' ? 'Voltar ao Login' : 'Back to Login' }}
+                {{ t('auth.register.backToLogin') }}
             </Link>
             <LanguageSwitcher />
         </div>
 
-        <div
-            class="w-full max-w-md rounded-2xl border border-zinc-800/80 bg-zinc-900/80 p-6 shadow-2xl backdrop-blur-xl"
-        >
+        <div class="w-full max-w-md rounded-2xl border border-zinc-800/80 bg-zinc-900/80 p-6 shadow-2xl backdrop-blur-xl">
             <h1 class="text-sm font-bold text-white">
-                {{ locale === 'pt-BR' ? 'Criar Nova Conta' : 'Create Account' }}
+                {{ t('auth.register.title') }}
             </h1>
             <p class="mt-1 text-[11px] text-zinc-400">
-                {{
-                    locale === 'pt-BR'
-                        ? 'Um workspace pessoal padrão (slug do seu nome + código aleatório) será criado automaticamente.'
-                        : 'A default personal workspace (slug of your name + random suffix) will be created automatically.'
-                }}
+                {{ t('auth.register.subtitle') }}
             </p>
 
             <form class="mt-5 space-y-3.5" @submit.prevent="submit">
                 <div>
                     <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                        {{ locale === 'pt-BR' ? 'Nome completo' : 'Full name' }}
+                        {{ t('auth.register.fullNameLabel') }}
                     </label>
                     <input
                         v-model="form.name"
@@ -75,7 +66,7 @@ function submit() {
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                         <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                            {{ locale === 'pt-BR' ? 'Senha' : 'Password' }}
+                            {{ t('auth.register.passwordLabel') }}
                         </label>
                         <input
                             v-model="form.password"
@@ -86,7 +77,7 @@ function submit() {
                     </div>
                     <div>
                         <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                            {{ locale === 'pt-BR' ? 'Confirmar senha' : 'Confirm password' }}
+                            {{ t('auth.register.confirmPasswordLabel') }}
                         </label>
                         <input
                             v-model="form.password_confirmation"
@@ -100,12 +91,12 @@ function submit() {
 
                 <div>
                     <label class="mb-1 block text-[11px] font-medium text-zinc-400">
-                        {{ locale === 'pt-BR' ? 'Workspace extra (opcional)' : 'Extra workspace name (optional)' }}
+                        {{ t('auth.register.extraWorkspaceLabel') }}
                     </label>
                     <input
                         v-model="form.extra_workspace_name"
                         type="text"
-                        :placeholder="locale === 'pt-BR' ? 'Ex: Projeto Sul' : 'e.g. South Project'"
+                        :placeholder="t('auth.register.extraWorkspacePlaceholder')"
                         class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/50"
                     />
                 </div>
@@ -115,7 +106,7 @@ function submit() {
                     :disabled="form.processing"
                     class="w-full rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
                 >
-                    {{ locale === 'pt-BR' ? 'Criar Conta e Entrar' : 'Create Account' }}
+                    {{ t('auth.register.submitBtn') }}
                 </button>
             </form>
         </div>

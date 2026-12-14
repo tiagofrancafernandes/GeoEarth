@@ -16,7 +16,7 @@ class UserManagementController extends Controller
 {
     public function index(Request $request): Response
     {
-        abort_unless($request->user()->can('users.manage') || $request->user()->hasRole('super-admin'), 403);
+        abort_unless($request->user()->hasRole('super-admin'), 403);
 
         $users = User::query()
             ->with(['roles:id,name', 'permissions:id,name'])
@@ -39,7 +39,7 @@ class UserManagementController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->can('users.manage') || $request->user()->hasRole('super-admin'), 403);
+        abort_unless($request->user()->hasRole('super-admin'), 403);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -78,7 +78,7 @@ class UserManagementController extends Controller
 
     public function updatePermissions(Request $request, User $user): RedirectResponse
     {
-        abort_unless($request->user()->can('permissions.manage') || $request->user()->hasRole('super-admin'), 403);
+        abort_unless($request->user()->hasRole('super-admin'), 403);
 
         $validated = $request->validate([
             'roles' => ['sometimes', 'array'],

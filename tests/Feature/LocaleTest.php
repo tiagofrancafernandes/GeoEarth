@@ -17,7 +17,7 @@ class LocaleTest extends TestCase
         ])->get('/');
 
         $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page->where('locale', 'pt-BR'));
+        $response->assertInertia(fn (Assert $page) => $page->where('locale', 'pt_BR'));
     }
 
     public function testDetectsEnFromBrowserAcceptLanguageHeader(): void
@@ -43,14 +43,14 @@ class LocaleTest extends TestCase
     public function testCanSwitchLocaleAndPersistInSession(): void
     {
         $this->withHeaders(['Accept-Language' => 'en-US'])
-            ->post('/locale', ['locale' => 'pt-BR'])
+            ->post('/locale', ['locale' => 'pt_BR'])
             ->assertRedirect();
 
-        $this->assertSame('pt-BR', session('locale'));
+        $this->assertSame('pt_BR', session('locale'));
 
         // Even with Accept-Language: en-US, session locale takes precedence
         $response = $this->withHeaders(['Accept-Language' => 'en-US'])->get('/');
         $response->assertOk();
-        $response->assertInertia(fn (Assert $page) => $page->where('locale', 'pt-BR'));
+        $response->assertInertia(fn (Assert $page) => $page->where('locale', 'pt_BR'));
     }
 }

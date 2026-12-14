@@ -4,8 +4,8 @@ import { useI18n } from '../composables/useI18n';
 const { locale, switchLocale } = useI18n();
 
 const options = [
-    { code: 'pt-BR', label: 'PT-BR' },
-    { code: 'en', label: 'EN' },
+    { code: 'pt_BR', label: 'pt-BR' },
+    { code: 'en', label: 'en' },
 ];
 </script>
 

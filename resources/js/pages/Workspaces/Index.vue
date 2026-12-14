@@ -2,8 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import ConfirmModal from '../../Components/ConfirmModal.vue';
-import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
-import WorkspaceSwitcher from '../../Components/WorkspaceSwitcher.vue';
+import AdminLayout from '../../Layouts/AdminLayout.vue';
 import { useI18n } from '../../composables/useI18n';
 import { useToast } from '../../composables/useToast';
 
@@ -50,11 +49,11 @@ function switchWorkspace(id) {
 
 const copiedState = ref({ id: null, type: null });
 
-async function copyWorkspaceId(ws) {
+async function copyWorkspaceSlug(ws) {
     try {
-        await navigator.clipboard.writeText(String(ws.id));
-        copiedState.value = { id: ws.id, type: 'id' };
-        toast.success(t('workspaces.copiedIdToast', { id: ws.id }), 2500);
+        await navigator.clipboard.writeText(ws.slug);
+        copiedState.value = { id: ws.id, type: 'slug' };
+        toast.success(t('workspaces.copiedSlugToast', { slug: ws.slug }), 2500);
         setTimeout(() => {
             copiedState.value = { id: null, type: null };
         }, 1800);
@@ -165,43 +164,11 @@ function transferOwnership() {
 <template>
     <Head :title="t('workspaces.headTitle')" />
 
-    <div class="min-h-screen bg-zinc-950 text-zinc-100">
-        <header class="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-xl">
-            <div class="mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-                <div class="flex items-center gap-3">
-                    <div class="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-                        <iconify-icon icon="fa7-solid:cubes" class="text-base"></iconify-icon>
-                    </div>
-                    <div>
-                        <h1 class="text-sm font-bold text-white">Workspaces</h1>
-                        <p class="text-[11px] text-zinc-400">
-                            {{ t('workspaces.subtitle') }}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <WorkspaceSwitcher />
-                    <LanguageSwitcher />
-                    <Link
-                        href="/layer-config"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-700"
-                    >
-                        <iconify-icon icon="fa7-solid:folder-tree" class="text-xs text-emerald-400"></iconify-icon>
-                        {{ t('workspaces.layerConfig') }}
-                    </Link>
-                    <Link
-                        href="/"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
-                    >
-                        <iconify-icon icon="fa7-solid:earth-americas" class="text-xs"></iconify-icon>
-                        {{ t('workspaces.openMap') }}
-                    </Link>
-                </div>
-            </div>
-        </header>
-
-        <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <AdminLayout
+        title="Workspaces"
+        :subtitle="t('workspaces.subtitle')"
+        icon="fa7-solid:cubes"
+    >
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <!-- Left: Create & List Workspaces -->
                 <div class="space-y-6 lg:col-span-5">
@@ -251,7 +218,12 @@ function transferOwnership() {
                                         </span>
                                     </div>
                                     <div class="mt-0.5 font-mono text-[10px] text-zinc-500">
-                                        #{{ ws.id }} • {{ ws.slug }}
+                                        <span
+                                            class="cursor-context-menu hover:text-gray-300"
+                                            @click="copyWorkspaceSlug(ws)"
+                                        >
+                                            {{ ws.slug }}
+                                        </span>
                                     </div>
                                 </div>
 
@@ -259,18 +231,18 @@ function transferOwnership() {
                                     <button
                                         type="button"
                                         class="hidden items-center gap-1 rounded-md border border-zinc-700/80 bg-zinc-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 transition hover:border-emerald-500/50 hover:text-emerald-300 group-hover:inline-flex"
-                                        :title="t('workspaces.copyIdTooltip')"
-                                        @click="copyWorkspaceId(ws)"
+                                        :title="t('workspaces.copySlugTooltip')"
+                                        @click="copyWorkspaceSlug(ws)"
                                     >
                                         <iconify-icon
                                             :icon="
-                                                copiedState.id === ws.id && copiedState.type === 'id'
+                                                copiedState.id === ws.id && copiedState.type === 'slug'
                                                     ? 'fa7-solid:check'
-                                                    : 'fa7-solid:hashtag'
+                                                    : 'fa7-solid:copy'
                                             "
                                             :class="{
                                                 'text-emerald-400':
-                                                    copiedState.id === ws.id && copiedState.type === 'id',
+                                                    copiedState.id === ws.id && copiedState.type === 'slug',
                                             }"
                                             class="text-[10px]"
                                         ></iconify-icon>
@@ -438,8 +410,6 @@ function transferOwnership() {
                     </section>
                 </div>
             </div>
-        </main>
-
         <ConfirmModal
             :open="confirmState.open"
             :title="confirmState.title"
@@ -449,5 +419,5 @@ function transferOwnership() {
             @confirm="confirmState.onConfirm && confirmState.onConfirm()"
             @cancel="confirmState.open = false"
         />
-    </div>
+    </AdminLayout>
 </template>

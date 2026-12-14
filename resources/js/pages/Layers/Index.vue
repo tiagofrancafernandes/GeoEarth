@@ -2,14 +2,13 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import ConfirmModal from '../../Components/ConfirmModal.vue';
-import LanguageSwitcher from '../../Components/LanguageSwitcher.vue';
 import LayerTreeNode from '../../Components/LayerTreeNode.vue';
-import WorkspaceSwitcher from '../../Components/WorkspaceSwitcher.vue';
+import AdminLayout from '../../Layouts/AdminLayout.vue';
 import { useDragDropTree } from '../../composables/useDragDropTree';
 import { useI18n } from '../../composables/useI18n';
 import { useLayerTree } from '../../composables/useLayerTree';
 
-const { locale, t } = useI18n();
+const { t } = useI18n();
 const page = usePage();
 const authUser = computed(() => page.props.auth?.user);
 const currentRole = computed(() => page.props.auth?.currentWorkspaceRole);
@@ -19,10 +18,8 @@ const canEdit = computed(
         currentRole.value === 'editor' ||
         (authUser.value?.roles || []).includes('super-admin')
 );
-const canManageUsers = computed(
-    () =>
-        (authUser.value?.roles || []).includes('super-admin') ||
-        (authUser.value?.permissions || []).includes('users.manage')
+const canManageUsers = computed(() =>
+    (authUser.value?.roles || []).includes('super-admin')
 );
 
 function logout() {
@@ -345,65 +342,17 @@ function formatBytes(bytes) {
 <template>
     <Head :title="t('layers.headTitle')" />
 
-    <div class="min-h-screen bg-zinc-950 text-zinc-100">
-        <!-- Top Header -->
-        <header class="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-xl">
-            <div class="mx-auto flex items-center justify-between px-4 py-3 sm:px-6">
-                <div class="flex items-center gap-3">
-                    <div
-                        class="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                    >
-                        <iconify-icon icon="fa7-solid:folder-tree" class="text-base"></iconify-icon>
-                    </div>
-                    <div>
-                        <h1 class="text-sm font-bold text-white">{{ t('layers.headerTitle') }}</h1>
-                        <p class="text-[11px] text-zinc-400">
-                            {{ t('layers.headerSubtitle') }}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <WorkspaceSwitcher />
-                    <LanguageSwitcher />
-                    <Link
-                        v-if="canManageUsers"
-                        href="/users"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
-                        title="Users & Permissions"
-                    >
-                        <iconify-icon icon="fa7-solid:users-gear" class="text-xs text-sky-400"></iconify-icon>
-                    </Link>
-                    <Link
-                        href="/"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-all duration-150 hover:bg-emerald-500 active:scale-[0.98]"
-                    >
-                        <iconify-icon icon="fa7-solid:earth-americas" class="text-xs"></iconify-icon>
-                        {{ t('layers.openMap') }}
-                    </Link>
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-semibold text-zinc-400 transition hover:bg-zinc-800 hover:text-rose-300"
-                        title="Logout"
-                        @click="logout"
-                    >
-                        <iconify-icon icon="fa7-solid:right-from-bracket" class="text-xs"></iconify-icon>
-                    </button>
-                </div>
-            </div>
-        </header>
-
-        <main class="mx-auto space-y-6 px-4 py-6 sm:px-6">
+    <AdminLayout
+        :title="t('layers.headerTitle')"
+        :subtitle="t('layers.headerSubtitle')"
+        icon="fa7-solid:folder-tree"
+    >
             <div
                 v-if="!canEdit"
                 class="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs font-medium text-amber-200"
             >
                 <iconify-icon icon="fa7-solid:eye" class="text-sm"></iconify-icon>
-                {{
-                    locale === 'pt-BR'
-                        ? 'Você está no modo somente visualização (viewer) neste workspace. Edições e exclusões estão bloqueadas.'
-                        : 'You are in read-only mode (viewer) in this workspace. Edits and deletions are disabled.'
-                }}
+                {{ t('layers.viewerModeBanner') }}
             </div>
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -1048,7 +997,16 @@ function formatBytes(bytes) {
                     </section>
                 </div>
             </div>
-        </main>
+        <ConfirmModal
+            :open="confirmState.open"
+            :title="confirmState.title"
+            :message="confirmState.message"
+            :confirm-label="confirmState.confirmLabel"
+            :variant="confirmState.variant"
+            :processing="confirmState.processing"
+            @confirm="executeConfirm"
+            @cancel="closeConfirm"
+        />
 
         <!-- Edit Modal -->
         <div
@@ -1226,5 +1184,5 @@ function formatBytes(bytes) {
             @confirm="executeConfirm"
             @cancel="closeConfirm"
         />
-    </div>
+    </AdminLayout>
 </template>
