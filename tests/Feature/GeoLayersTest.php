@@ -32,7 +32,7 @@ class GeoLayersTest extends TestCase
 
     public function testLayersManagementPageRenders(): void
     {
-        $response = $this->get('/cadastro');
+        $response = $this->get('/layer-config');
 
         $response->assertOk();
         $response->assertInertia(
@@ -220,9 +220,9 @@ class GeoLayersTest extends TestCase
         $this->assertFalse($layer->fresh()->show_on_home);
         $this->assertTrue($layer->fresh()->is_visible);
 
-        // Excluded from home, still present on /cadastro
+        // Excluded from home, still present on /layer-config
         $this->get('/')->assertInertia(fn (Assert $page) => $page->has('layers', 0));
-        $this->get('/cadastro')->assertInertia(fn (Assert $page) => $page->has('layers', 1));
+        $this->get('/layer-config')->assertInertia(fn (Assert $page) => $page->has('layers', 1));
     }
 
     public function test_can_toggle_folder_show_on_home_and_hides_nested_items(): void
@@ -248,12 +248,12 @@ class GeoLayersTest extends TestCase
         $this->patch("/folders/{$parent->id}/toggle-home")->assertRedirect();
         $this->assertFalse($parent->fresh()->show_on_home);
 
-        // Both parent, child, and inner layer are hidden from home, but still present on /cadastro
+        // Both parent, child, and inner layer are hidden from home, but still present on /layer-config
         $this->get('/')->assertInertia(fn (Assert $page) => $page
             ->has('folders', 0)
             ->has('layers', 0)
         );
-        $this->get('/cadastro')->assertInertia(fn (Assert $page) => $page
+        $this->get('/layer-config')->assertInertia(fn (Assert $page) => $page
             ->has('folders', 2)
             ->has('layers', 1)
         );

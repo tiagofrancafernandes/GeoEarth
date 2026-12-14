@@ -553,7 +553,7 @@ onBeforeUnmount(() => {
                 </p>
                 <div class="mt-5 flex justify-end">
                     <Link
-                        href="/cadastro"
+                        href="/layer-config"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
                     >
                         <iconify-icon icon="fa7-solid:folder-tree" class="text-xs"></iconify-icon>
@@ -570,10 +570,12 @@ onBeforeUnmount(() => {
             <!-- Left: Brand + Sidebar Toggle + Search -->
             <div class="pointer-events-auto flex flex-wrap items-center gap-2">
                 <div
-                    class="flex items-center gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-3 py-1.5 shadow-xl backdrop-blur-xl"
+                    class="flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/90 px-3 py-1.5 shadow-xl backdrop-blur-xl md:min-w-56"
                 >
-                    <iconify-icon icon="fa7-solid:earth-americas" class="text-base text-emerald-400"></iconify-icon>
-                    <span class="text-xs font-bold tracking-wide text-white">GeoEarth</span>
+                    <div class="flex items-center justify-justify-between gap-1">
+                        <iconify-icon icon="fa7-solid:earth-americas" class="text-base text-emerald-400"></iconify-icon>
+                        <span class="text-xs font-bold tracking-wide text-white">GeoEarth</span>
+                    </div>
                     <span class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
                         KML/KMZ
                     </span>
@@ -705,7 +707,7 @@ onBeforeUnmount(() => {
                 <LanguageSwitcher />
 
                 <Link
-                    href="/cadastro"
+                    href="/layer-config"
                     class="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-900/90 px-3 py-1.5 text-xs font-semibold text-zinc-100 shadow-xl backdrop-blur-xl transition hover:border-emerald-500/50 hover:bg-zinc-800"
                 >
                     <iconify-icon icon="fa7-solid:folder-plus" class="text-xs text-emerald-400"></iconify-icon>
@@ -810,7 +812,7 @@ onBeforeUnmount(() => {
                     </p>
                     <Link
                         v-if="!sidebarFilterQuery && sidebarFilterFolderId === 'all'"
-                        href="/cadastro"
+                        href="/layer-config"
                         class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500"
                     >
                         <iconify-icon icon="fa7-solid:upload" class="text-xs"></iconify-icon>

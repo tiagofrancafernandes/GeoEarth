@@ -15,7 +15,7 @@ A web application built with **Laravel**, **Inertia.js**, **Vue 3**, **Tailwind 
   - **Master Toggler Button**: quickly toggle the visibility of all KML/KMZ layers on the map.
   - **Feature Inspector**: click on loaded polygons, lines, or points on the map to view their name, description, and source layer.
 
-- **Folders & KML/KMZ Manager (`/cadastro`)**
+- **Folders & KML/KMZ Manager (`/layer-config`)**
   - Create and delete folders with nested subfolder support and custom colors.
   - Multi-file upload (drag-and-drop or file picker) for `.kml` and `.kmz` files with folder assignment, color, description, and initial visibility.
   - **Visibility Toggler** per layer to enable/disable map display.
@@ -67,7 +67,7 @@ A web application built with **Laravel**, **Inertia.js**, **Vue 3**, **Tailwind 
 ## Main Routes
 
 - `GET /` — 3D Globe Explorer (supports `?focus={id}` to open and zoom directly to a layer).
-- `GET /cadastro` — Folder manager and KML/KMZ upload/listing page.
+- `GET /layer-config` — Folder manager and KML/KMZ upload/listing page.
 - `POST /folders`, `PATCH /folders/{folder}`, `DELETE /folders/{folder}` — Folder CRUD.
 - `POST /layers`, `PATCH /layers/{layer}`, `PATCH /layers/{layer}/toggle`, `DELETE /layers/{layer}` — Layer upload, update, visibility toggle, and deletion.
 - `GET /layers/{layer}/file` — Streams the stored `.kml` or `.kmz` file for browser parsing.

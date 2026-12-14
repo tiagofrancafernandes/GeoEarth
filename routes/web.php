@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [MapController::class, 'index'])->name('map.index');
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
-Route::get('/cadastro', [GeoLayerController::class, 'index'])->name('layers.index');
+Route::get('/layer-config', [GeoLayerController::class, 'index'])->name('layers.index');
 
 Route::post('/layers', [GeoLayerController::class, 'store'])->name('layers.store');
 Route::post('/layers/reorder', [GeoLayerController::class, 'reorder'])->name('layers.reorder');

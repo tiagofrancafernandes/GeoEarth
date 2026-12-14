@@ -15,7 +15,7 @@ Aplicação web construída com **Laravel**, **Inertia.js**, **Vue 3**, **Tailwi
   - **Botão Toggler**: alterne rapidamente a exibição de todas as camadas KML/KMZ no mapa.
   - **Inspeção de feições**: clique em polígonos, linhas ou pontos carregados no mapa para visualizar nome, descrição e camada de origem.
 
-- **Gerenciador de Pastas e Arquivos KML/KMZ (`/cadastro`)**
+- **Gerenciador de Pastas e Arquivos KML/KMZ (`/layer-config`)**
   - Criação e exclusão de pastas com suporte a subpastas e cores personalizadas.
   - Upload múltiplo (arrastar e soltar ou seletor) de arquivos `.kml` e `.kmz` com definição de pasta, cor, descrição e visibilidade inicial.
   - **Botão Toggler** por camada para ativar/desativar a visualização no mapa.
@@ -67,7 +67,7 @@ Aplicação web construída com **Laravel**, **Inertia.js**, **Vue 3**, **Tailwi
 ## Principais Rotas
 
 - `GET /` — Explorador Globo 3D (aceita `?focus={id}` para abrir já dando zoom em uma camada).
-- `GET /cadastro` — Gerenciador de pastas e upload/listagem de arquivos KML e KMZ.
+- `GET /layer-config` — Gerenciador de pastas e upload/listagem de arquivos KML e KMZ.
 - `POST /folders`, `PATCH /folders/{folder}`, `DELETE /folders/{folder}` — CRUD de pastas.
 - `POST /layers`, `PATCH /layers/{layer}`, `PATCH /layers/{layer}/toggle`, `DELETE /layers/{layer}` — Upload, atualização, toggle de visibilidade e exclusão de camadas.
 - `GET /layers/{layer}/file` — Entrega do arquivo `.kml` ou `.kmz` armazenado para leitura no navegador.
